@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { User, Product } from "../models/index.js";
 
-const safeFarmerFields = "name email phone farm farmerVerification farmerVerificationNote createdAt";
+const safeFarmerFields = "name email phone farm farmerVerification farmerVerificationNote farmerVerificationHistory createdAt";
 
 export async function getAdminOverview(_req, res, next) {
   try {
@@ -48,7 +48,7 @@ export async function updateFarmerVerification(req, res, next) {
     if (status === "rejected" && !note.trim()) return res.status(400).json({ success: false, message: "Add a short reason before rejecting an application." });
     const farmer = await User.findOneAndUpdate(
       { _id: id, role: "farmer" },
-      { $set: { farmerVerification: status, farmerVerificationNote: note.trim(), farmerVerifiedAt: new Date(), farmerVerifiedBy: req.user._id } },
+      { $set: { farmerVerification: status, farmerVerificationNote: note.trim(), farmerVerifiedAt: new Date(), farmerVerifiedBy: req.user._id }, $push: { farmerVerificationHistory: { status, note: note.trim(), reviewedAt: new Date(), reviewedBy: req.user._id } } },
       { new: true, runValidators: true },
     ).select(safeFarmerFields).lean();
     if (!farmer) return res.status(404).json({ success: false, message: "Farmer account not found." });
