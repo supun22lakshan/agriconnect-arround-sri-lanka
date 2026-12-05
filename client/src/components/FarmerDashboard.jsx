@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BarChart3, CheckCircle2, Clock3, EyeOff, Leaf, PackageCheck, RefreshCw, Sprout, Truck, Wallet, XCircle } from "lucide-react";
 import { fetchFarmerOrders, fetchFarmerSalesSummary, updateOrderStatus } from "../services/orderService.js";
 import { fetchMyProducts, hideProduct } from "../services/productService.js";
+import { fetchFarmerReviews } from "../services/reviewService.js";
 
 function ShoppingCartIcon() { return <span aria-hidden="true" className="text-green-700">🛒</span>; }
 
@@ -16,7 +17,7 @@ function Metric({ label, value, icon: Icon }) {
   );
 }
 
-export default function FarmerDashboard() {
+export default function FarmerDashboard({ user }) {
   const [data, setData] = useState({ products: [], summary: {} });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -30,6 +31,9 @@ export default function FarmerDashboard() {
   const [monthlySales, setMonthlySales] = useState([]);
   const [salesLoading, setSalesLoading] = useState(true);
   const [salesError, setSalesError] = useState("");
+  const [reviewData, setReviewData] = useState({ summary: { averageRating: 0, reviewCount: 0 }, reviews: [] });
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -71,7 +75,21 @@ export default function FarmerDashboard() {
     }
   }, []);
 
-  useEffect(() => { load(); loadOrders(); loadSales(); }, [load, loadOrders, loadSales]);
+  const loadReviews = useCallback(async () => {
+    if (!user?._id) return;
+    setReviewsLoading(true);
+    setReviewsError("");
+    try {
+      const result = await fetchFarmerReviews(user._id);
+      setReviewData({ summary: result.summary || { averageRating: 0, reviewCount: 0 }, reviews: result.reviews || [] });
+    } catch (requestError) {
+      setReviewsError(requestError.message || "Could not load farmer reviews.");
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, [user?._id]);
+
+  useEffect(() => { load(); loadOrders(); loadSales(); loadReviews(); }, [load, loadOrders, loadSales, loadReviews]);
 
   async function handleOrderStatus(orderId, status) {
     setBusyOrderId(orderId);
@@ -148,6 +166,18 @@ export default function FarmerDashboard() {
             </div>
           </div>
           <p className="mt-3 text-xs text-slate-500">Note: Order value is not the same as money received. Payments are counted as revenue only when the payment status is recorded as paid. Cash collection is not automatically verified in this version.</p>
+        </section>
+
+        <section className="mt-8 rounded-2xl border border-green-100 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-widest text-green-700">Customer feedback</p><h2 className="mt-1 text-xl font-extrabold text-green-950">Farmer ratings & reviews</h2></div>
+            <button type="button" onClick={loadReviews} disabled={reviewsLoading} className="inline-flex items-center gap-2 rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-800 disabled:opacity-60"><RefreshCw size={15}/> Refresh reviews</button>
+          </div>
+          {reviewsError && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{reviewsError}</p>}
+          {reviewsLoading ? <p className="py-6 text-sm text-slate-500">Loading customer feedback…</p> : <>
+            <div className="mt-4 flex items-end gap-3"><p className="text-4xl font-extrabold text-green-950">{Number(reviewData.summary.averageRating || 0).toFixed(1)}<span className="ml-1 text-xl text-amber-500">★</span></p><p className="pb-1 text-sm text-slate-500">{reviewData.summary.reviewCount || 0} verified order reviews</p></div>
+            {reviewData.reviews.length === 0 ? <p className="mt-4 rounded-xl bg-green-50 p-4 text-sm text-slate-600">No customer reviews yet. Reviews will appear after buyers confirm completed orders.</p> : <div className="mt-4 divide-y divide-slate-100">{reviewData.reviews.map((review) => <article key={review._id} className="py-3"><div className="flex items-center justify-between gap-3"><p className="font-semibold text-slate-800">{review.reviewer?.name || "Customer"}</p><p className="font-bold text-amber-600">{review.rating}/5 ★</p></div>{review.comment && <p className="mt-1 text-sm text-slate-600">{review.comment}</p>}<p className="mt-1 text-xs text-slate-400">{new Date(review.createdAt).toLocaleDateString()}</p></article>)}</div>}
+          </>}
         </section>
 
         <section className="mt-8 overflow-hidden rounded-2xl border border-green-100 bg-white shadow-sm">
