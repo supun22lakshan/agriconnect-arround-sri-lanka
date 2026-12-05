@@ -3,7 +3,7 @@ import { Order, Product, User } from "../models/index.js";
 
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
-const orderFields = "customer items totalAmount fulfillmentMethod paymentMethod paymentStatus status pickupNote completedAt createdAt updatedAt";
+const orderFields = "customer items totalAmount fulfillmentMethod paymentMethod paymentStatus status pickupNote completedAt statusHistory createdAt updatedAt";
 
 export const createOrder = asyncHandler(async (req, res) => {
   const { productId, quantity, fulfillmentMethod, paymentMethod, pickupNote = "" } = req.body || {};
@@ -75,6 +75,7 @@ export const createOrder = asyncHandler(async (req, res) => {
         paymentMethod,
         paymentStatus: "pending",
         status: "pending",
+        statusHistory: [{ status: "pending", actorRole: "customer", note: "Order placed" }],
         pickupNote: pickupNote.trim(),
       }], { session });
       createdOrder = order;
@@ -186,15 +187,19 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
           { session },
         );
         current.status = "cancelled";
+        current.statusHistory.push({ status: "cancelled", actorRole: req.user.role, note: "Order cancelled" });
         await current.save({ session });
       });
     } finally {
       await session.endSession();
     }
   } else {
-    order.status = status;
-    if (status === "completed") order.completedAt = new Date();
-    await order.save();
+    const updated = await Order.findOneAndUpdate(
+      { _id: order._id, status: order.status },
+      { $set: { status, ...(status === "completed" ? { completedAt: new Date() } : {}) }, $push: { statusHistory: { status, actorRole: req.user.role, note: status === "completed" ? "Customer confirmed receipt" : status === "confirmed" ? "Farmer confirmed order" : status === "in_transit" ? "Order dispatched" : "Order ready for pickup" } } },
+      { new: true, runValidators: true },
+    );
+    if (!updated) return res.status(409).json({ success: false, message: "Order status changed. Refresh and try again." });
   }
   res.json({ success: true, order: await Order.findById(order._id).select(orderFields).lean() });
 });
