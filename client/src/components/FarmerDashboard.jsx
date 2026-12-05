@@ -195,7 +195,7 @@ export default function FarmerDashboard({ user }) {
         <section aria-label="Listing summary" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Metric label="All listings" value={data.summary.total} icon={Leaf} />
           <Metric label="Available now" value={data.summary.available} icon={PackageCheck} />
-          <Metric label="Hidden listings" value={data.summary.hidden} icon={EyeOff} />
+          <Metric label="Low-stock listings" value={data.summary.lowStock} icon={PackageCheck} />\n          <Metric label="Hidden listings" value={data.summary.hidden} icon={EyeOff} />
           <Metric label="Expired listings" value={data.summary.expired} icon={RefreshCw} />
         </section>
 
