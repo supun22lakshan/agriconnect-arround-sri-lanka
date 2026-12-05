@@ -12,6 +12,7 @@ import { fetchCurrentUser, logoutAccount } from "./services/authService.js";
 import { fetchProducts } from "./services/productService.js";
 import CustomerOrders from "./components/CustomerOrders.jsx";
 import LiveBidding from "./components/LiveBidding.jsx";
+import NotificationBell from "./components/NotificationBell.jsx";
 
 const languages = [
   { code: "en", label: "English" },
@@ -113,6 +114,7 @@ export default function App() {
             <button type="button" onClick={() => setView("dashboard")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><LayoutDashboard size={15}/> Dashboard</button>
             {user.farmerVerification === "verified" && <button type="button" onClick={() => setView("add")} className="inline-flex items-center gap-1 rounded-lg bg-green-700 px-3 py-2 font-semibold text-white hover:bg-green-800"><PlusCircle size={15}/> Add produce</button>}
           </>}
+          {user && <NotificationBell onNavigate={(link) => { if (link === "/orders") setView(user.role === "farmer" ? "dashboard" : "orders"); else if (link === "/dashboard") setView("dashboard"); else setView("marketplace"); }} />}
           {user ? <button type="button" onClick={handleLogout} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50"><LogOut size={15}/> Log out</button> : <button type="button" onClick={() => setView("auth")} className="inline-flex items-center gap-1 rounded-lg bg-green-700 px-3 py-2 font-semibold text-white hover:bg-green-800"><UserRound size={15}/> Log in / Register</button>}
         </nav>
       </header>
