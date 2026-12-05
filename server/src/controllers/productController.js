@@ -148,6 +148,50 @@ export const updateProduct = asyncHandler(async (req, res) => {
   res.json({ success: true, product });
 });
 
+export const updateProductInventory = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid product identifier." });
+  const { stockQuantity, lowStockThreshold, reason = "correction", note = "" } = req.body || {};
+  if (typeof stockQuantity !== "number" || !Number.isSafeInteger(stockQuantity) || stockQuantity < 0 || stockQuantity > 1000000000) {
+    return res.status(400).json({ success: false, message: "Stock quantity must be a whole number between 0 and 1,000,000,000." });
+  }
+  if (lowStockThreshold !== undefined && (typeof lowStockThreshold !== "number" || !Number.isSafeInteger(lowStockThreshold) || lowStockThreshold < 0 || lowStockThreshold > 1000000000)) {
+    return res.status(400).json({ success: false, message: "Low-stock threshold must be a non-negative whole number." });
+  }
+  if (!["restock", "correction", "damaged", "other"].includes(reason)) return res.status(400).json({ success: false, message: "Choose a valid inventory adjustment reason." });
+  if (typeof note !== "string" || note.length > 200) return res.status(400).json({ success: false, message: "Inventory note must be 200 characters or fewer." });
+
+  const current = await Product.findOne({ _id: req.params.id, farmer: req.user._id });
+  if (!current) return res.status(404).json({ success: false, message: "Product not found." });
+  const previousQuantity = current.stockQuantity;
+  const threshold = lowStockThreshold === undefined ? current.lowStockThreshold ?? 5 : lowStockThreshold;
+  const isFreshListing = current.freshnessDate > new Date();
+  let nextStatus = current.status;
+  if (["available", "sold_out"].includes(current.status) && isFreshListing) {
+    nextStatus = stockQuantity > 0 ? "available" : "sold_out";
+  }
+  const update = {
+    $set: { stockQuantity, lowStockThreshold: threshold, status: nextStatus },
+  };
+  if (stockQuantity !== previousQuantity) {
+    update.$push = {
+      inventoryHistory: {
+        $each: [{ previousQuantity, newQuantity: stockQuantity, change: stockQuantity - previousQuantity, reason, note: note.trim(), changedAt: new Date() }],
+        $slice: -50,
+      },
+    };
+  }
+  const updated = await Product.findOneAndUpdate(
+    { _id: current._id, farmer: req.user._id, stockQuantity: previousQuantity },
+    update,
+    { new: true, runValidators: true },
+  );
+  if (!updated) return res.status(409).json({ success: false, message: "Stock was changed in another request. Refresh and try again." });
+  if (previousQuantity <= 0 && stockQuantity > 0 && updated.status === "available") {
+    await notifySavedProductWatchers(updated, "back_in_stock");
+  }
+  res.json({ success: true, product: updated });
+});
+
 export const hideProduct = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid product identifier." });
   const product = await Product.findOne({ _id: req.params.id, farmer: req.user._id });
