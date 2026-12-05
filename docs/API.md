@@ -30,3 +30,13 @@ All protected endpoints use the HttpOnly access cookie. Browser requests must in
 - `PATCH /admin/farmers/:id/verification` — administrator-only decision; JSON body `{ "status": "verified" | "rejected", "note": "optional review note" }`.
 
 Public registration never accepts the admin role. Bootstrap the first administrator from the server directory with `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (minimum 14 characters) and `MONGODB_URI` set in the environment, then run `npm run admin:create`. The script refuses to promote an existing non-admin account and does not overwrite an existing admin.
+
+
+## Agriculture news and subsidy notices
+- `GET /news?category=fertilizer|subsidy|policy|notice|other` — public, paginated published notices only. Future notices and expired notices are not shown.
+- `GET /news/admin` — administrator-only list of drafts and published notices.
+- `POST /news` — administrator-only notice creation. Requires title, summary, category, source name, valid HTTPS source URL and publication date; optional expiry, full content and EN/SI/TA title/summary translations. Set `isPublished: true` to publish, otherwise it remains a draft.
+- `PATCH /news/:id` — administrator-only update and publish/unpublish.
+- `DELETE /news/:id` — administrator-only deletion.
+
+Notices must link to a trustworthy source. The platform stores the source attribution and displays a direct link; administrators are responsible for checking the source's authenticity and keeping notice details current.
