@@ -14,3 +14,7 @@ export function updateOrderStatus(id, status) {
     body: JSON.stringify({ status }),
   });
 }
+
+export function fetchFarmerOrders() {
+  return apiRequest("/orders/farmer");
+}
