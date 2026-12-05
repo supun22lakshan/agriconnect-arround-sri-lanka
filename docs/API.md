@@ -40,3 +40,13 @@ Public registration never accepts the admin role. Bootstrap the first administra
 - `DELETE /news/:id` — administrator-only deletion.
 
 Notices must link to a trustworthy source. The platform stores the source attribution and displays a direct link; administrators are responsible for checking the source's authenticity and keeping notice details current.
+
+
+## Agrarian service and distribution centers
+- `GET /centers?district=Trincomalee` — public active center directory; each record includes GeoJSON coordinates as [longitude, latitude], address, district, optional phone, opening hours, stock notice and official source.
+- `GET /centers/admin` — administrator-only directory including archived records.
+- `POST /centers` — administrator-only create. Requires name, district, address and valid GeoJSON longitude/latitude coordinates; optional contact, hours, stock notice and HTTPS official source.
+- `PATCH /centers/:id` — administrator-only update using the same validated fields.
+- `DELETE /centers/:id` — administrator-only archive (soft disable); archived locations are hidden from public results.
+
+Only locations verified by an administrator should be entered. Do not publish guessed coordinates, unconfirmed phone numbers, opening hours or fertilizer stock. Stock notices should be checked and updated regularly.
