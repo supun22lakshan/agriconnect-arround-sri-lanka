@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BarChart3, CheckCircle2, Clock3, EyeOff, Leaf, PackageCheck, RefreshCw, Sprout, Truck, Wallet, XCircle } from "lucide-react";
-import { fetchFarmerOrders, fetchFarmerSalesSummary, updateOrderStatus } from "../services/orderService.js";
+import { fetchFarmerOrders, fetchFarmerSalesSummary, updateDeliveryDetails, updateOrderStatus } from "../services/orderService.js";
 import { fetchMyProducts, hideProduct } from "../services/productService.js";
 import { fetchFarmerReviews } from "../services/reviewService.js";
 
@@ -27,6 +27,7 @@ export default function FarmerDashboard({ user }) {
   const [orderError, setOrderError] = useState("");
   const [orderNotice, setOrderNotice] = useState("");
   const [busyOrderId, setBusyOrderId] = useState("");
+  const [deliveryDrafts, setDeliveryDrafts] = useState({});
   const [sales, setSales] = useState({ totalOrders: 0, activeOrders: 0, completedOrders: 0, cancelledOrders: 0, orderValue: 0, completedOrderValue: 0, paidRevenue: 0, pendingPaymentValue: 0 });
   const [monthlySales, setMonthlySales] = useState([]);
   const [salesLoading, setSalesLoading] = useState(true);
@@ -112,6 +113,18 @@ export default function FarmerDashboard({ user }) {
     const timer = window.setInterval(pollOrders, 30000);
     return () => window.clearInterval(timer);
   }, []);
+
+  async function handleDeliveryUpdate(event, orderId) {
+    event.preventDefault();
+    const draft = deliveryDrafts[orderId] || {};
+    setBusyOrderId(orderId); setOrderError(""); setOrderNotice("");
+    try {
+      await updateDeliveryDetails(orderId, { providerName: draft.providerName || "", contact: draft.contact || "", trackingReference: draft.trackingReference || "", estimatedDeliveryAt: draft.estimatedDeliveryAt || null, note: draft.note || "" });
+      setOrderNotice("Delivery details saved and shared with the buyer.");
+      await loadOrders();
+    } catch (requestError) { setOrderError(requestError.message || "Could not save delivery details."); }
+    finally { setBusyOrderId(""); }
+  }
 
   async function handleOrderStatus(orderId, status) {
     setBusyOrderId(orderId);
@@ -224,6 +237,17 @@ export default function FarmerDashboard({ user }) {
                   <span>{order.fulfillmentMethod === "delivery" ? "Delivery · Cash on delivery" : "Farm pickup · Pay at pickup"}</span>
                 </div>
                 {order.pickupNote && <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600"><strong>Buyer note:</strong> {order.pickupNote}</p>}
+                {order.fulfillmentMethod === "delivery" && ["confirmed","in_transit"].includes(order.status) && <form onSubmit={(event) => handleDeliveryUpdate(event, order._id)} className="mt-4 grid gap-3 rounded-xl border border-green-100 bg-green-50/60 p-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2"><h4 className="font-bold text-green-950">Delivery coordination</h4><p className="mt-1 text-xs text-slate-600">Enter real details only. Saved information will be visible to the buyer.</p></div>
+                  {[
+                    ["providerName","Delivery provider / person","e.g. Local delivery service"],
+                    ["contact","Delivery contact","Phone or contact details"],
+                    ["trackingReference","Tracking reference","Optional reference"],
+                    ["estimatedDeliveryAt","Estimated delivery",""]
+                  ].map(([key,label,placeholder]) => <label key={key} className="text-xs font-semibold text-slate-700">{label}<input type={key==="estimatedDeliveryAt"?"datetime-local":"text"} maxLength={key==="providerName"?100:key==="contact"?40:100} value={deliveryDrafts[order._id]?.[key] ?? (key==="estimatedDeliveryAt" && order.deliveryDetails?.estimatedDeliveryAt ? new Date(new Date(order.deliveryDetails.estimatedDeliveryAt).getTime()-new Date(order.deliveryDetails.estimatedDeliveryAt).getTimezoneOffset()*60000).toISOString().slice(0,16) : order.deliveryDetails?.[key] || "")} onChange={(e)=>setDeliveryDrafts((current)=>({...current,[order._id]:{...(current[order._id]||{}),[key]:e.target.value}}))} placeholder={placeholder} className="mt-1 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-sm"/></label>)}
+                  <label className="text-xs font-semibold text-slate-700 sm:col-span-2">Delivery note<textarea rows={2} maxLength={300} value={deliveryDrafts[order._id]?.note ?? order.deliveryDetails?.note ?? ""} onChange={(e)=>setDeliveryDrafts((current)=>({...current,[order._id]:{...(current[order._id]||{}),note:e.target.value}}))} className="mt-1 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-sm"/></label>
+                  <button type="submit" disabled={busy} className="rounded-lg bg-green-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60 sm:col-span-2">{busy?"Saving…":"Save delivery details"}</button>
+                </form>}
                 {Array.isArray(order.statusHistory) && order.statusHistory.length > 0 && <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3"><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Order activity</p><ol className="mt-2 space-y-2">{order.statusHistory.map((event, index) => <li key={`${event.status}-${event.changedAt}-${index}`} className="flex items-start justify-between gap-3 text-xs"><span className="font-semibold text-slate-700">{({pending:"Pending",confirmed:"Confirmed",ready_for_pickup:"Ready for pickup",in_transit:"In transit",completed:"Completed",cancelled:"Cancelled"})[event.status] || event.status} <span className="font-normal text-slate-500">· {event.note || event.actorRole}</span></span><time className="shrink-0 text-slate-400">{event.changedAt ? new Date(event.changedAt).toLocaleString() : ""}</time></li>)}</ol></div>}
                 {order.status === "pending" && <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => handleOrderStatus(order._id,"confirmed")} className="inline-flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-green-800 disabled:opacity-60"><CheckCircle2 size={15}/>{busy?"Updating…":"Confirm order"}</button><button type="button" disabled={busy} onClick={() => handleOrderStatus(order._id,"cancelled")} className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"><XCircle size={15}/>Decline</button></div>}
                 {order.status === "confirmed" && <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => handleOrderStatus(order._id,order.fulfillmentMethod === "delivery" ? "in_transit" : "ready_for_pickup")} className="inline-flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-green-800 disabled:opacity-60">{order.fulfillmentMethod === "delivery" ? <Truck size={15}/> : <Clock3 size={15}/>} {busy?"Updating…":order.fulfillmentMethod === "delivery" ? "Mark as dispatched" : "Mark ready for pickup"}</button><button type="button" disabled={busy} onClick={() => handleOrderStatus(order._id,"cancelled")} className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60">Cancel order</button></div>}
