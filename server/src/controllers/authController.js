@@ -21,6 +21,7 @@ function publicUser(user) {
     role: user.role,
     customerType: user.customerType,
     farmerVerification: user.farmerVerification,
+    farmerVerificationNote: user.farmerVerificationNote || "",
     preferredLanguage: user.preferredLanguage,
   };
 }
