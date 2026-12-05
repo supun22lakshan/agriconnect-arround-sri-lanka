@@ -1,0 +1,22 @@
+# API Foundation
+
+Base URL: `/api`
+
+## Health
+- `GET /health` — API liveness.
+
+## Authentication
+- `POST /auth/register` — create a farmer or customer account.
+- `POST /auth/login` — authenticate and set the HttpOnly access cookie.
+- `POST /auth/logout` — clear the access cookie.
+- `GET /auth/me` — return the authenticated account.
+
+## Marketplace products
+- `GET /products` — list available, in-stock, unexpired products from verified farmers.
+  - Query: `page`, `limit`, `category`, `district`, `farmer`, `customerType=retail|wholesale`, `minPrice`, `maxPrice`, `sort=newest|price_asc|price_desc`.
+- `GET /products/:id` — retrieve one available product.
+- `POST /products` — farmer-only listing creation. Multipart form fields plus one or more `images` files (JPG, PNG or WebP; max 5 files, 5 MB each). Farmer profile must be verified.
+- `PATCH /products/:id` — owner-only update of an active, unexpired listing; optional additional `images`.
+- `DELETE /products/:id` — owner-only soft-hide of an active listing.
+
+All protected endpoints use the HttpOnly access cookie. Browser requests must include credentials. Product expiry and availability are checked on the server; expired or out-of-stock products are excluded from public browsing.
