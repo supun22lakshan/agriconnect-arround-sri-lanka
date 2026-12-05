@@ -18,3 +18,7 @@ export function updateOrderStatus(id, status) {
 export function fetchFarmerOrders() {
   return apiRequest("/orders/farmer");
 }
+
+export function fetchFarmerSalesSummary() {
+  return apiRequest("/orders/farmer/summary");
+}
