@@ -11,15 +11,22 @@ export const registrationSchema = z.object({
   password: z.string().min(10).max(128),
   role: z.enum(["farmer", "customer"]),
   customerType: z.enum(["retail", "wholesale"]).optional(),
-  phone: z.string().trim().max(20).optional(),
+  phone: z.string().trim().min(9).max(20),
   nic: sriLankanNicSchema.optional(),
+  farm: z.object({
+    name: z.string().trim().min(2).max(120),
+    district: z.string().trim().min(2).max(80),
+    province: z.string().trim().min(2).max(80),
+  }).optional(),
   preferredLanguage: z.enum(["en", "si", "ta"]).default("en"),
 }).superRefine((value, context) => {
-  if (value.role === "customer" && !value.customerType) {
-    context.addIssue({ code: "custom", path: ["customerType"], message: "Customer type is required." });
+  if (value.role === "customer") {
+    if (!value.customerType) context.addIssue({ code: "custom", path: ["customerType"], message: "Customer type is required." });
+    if (!value.nic) context.addIssue({ code: "custom", path: ["nic"], message: "NIC format is required for customer registration." });
   }
-  if (value.role === "farmer" && value.customerType) {
-    context.addIssue({ code: "custom", path: ["customerType"], message: "Farmers do not select a customer type." });
+  if (value.role === "farmer") {
+    if (value.customerType) context.addIssue({ code: "custom", path: ["customerType"], message: "Farmers do not select a customer type." });
+    if (!value.farm) context.addIssue({ code: "custom", path: ["farm"], message: "Farm details are required for farmer registration." });
   }
 });
 
