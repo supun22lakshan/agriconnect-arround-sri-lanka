@@ -9,6 +9,9 @@ const bidEntrySchema = new mongoose.Schema({
 const bidLotSchema = new mongoose.Schema({
   farmer: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   product: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true },
+  quantity: { type: Number, required: true, min: 0.001, default: 1 },
+  awardedAt: { type: Date, default: null },
+  winnerOrder: { type: mongoose.Schema.Types.ObjectId, ref: "Order", default: null },
   title: { type: String, required: true, trim: true, maxlength: 120 },
   startingPrice: { type: Number, required: true, min: 0 },
   minimumIncrement: { type: Number, required: true, min: 0.01 },
