@@ -4,7 +4,7 @@ A full-stack agricultural marketplace and farmer-support platform designed to co
 
 ## Project status
 
-The implementation is currently under review in [Pull Request #1](https://github.com/supun22lakshan/agriconnect-arround-sri-lanka/pull/1), from `feature/agriconnect-full-stack` into `main`. The production branch has not been updated by this work.
+The full-stack implementation has been merged into `main` through [Pull Request #1](https://github.com/supun22lakshan/agriconnect-arround-sri-lanka/pull/1). The repository includes deployment templates and CI checks; live hosting still requires the external services and environment variables described in the deployment guide.
 
 ## Key capabilities implemented
 
@@ -99,4 +99,4 @@ Set local environment variables using the example files. Never commit real crede
 
 ## Current verification
 
-Check the status of the latest workflows and review the outstanding release checklist in [Pull Request #1](https://github.com/supun22lakshan/agriconnect-arround-sri-lanka/pull/1).
+Check the [GitHub Actions workflows](https://github.com/supun22lakshan/agriconnect-arround-sri-lanka/actions) and complete the staging release checklist in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The merge does not itself provision hosting, database or administrator accounts.
