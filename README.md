@@ -1,50 +1,58 @@
 # AgriConnect Around Sri Lanka
 
-A full-stack agricultural marketplace and farmer-support platform connecting Sri Lankan farmers with retail and wholesale buyers.
+A full-stack agricultural marketplace and farmer-support platform designed to connect Sri Lankan farmers with retail and wholesale buyers.
 
 ## Project status
 
-The first development milestone is implemented on **`feature/agriconnect-full-stack`**. The `main` branch is intentionally kept unchanged while development and verification take place.
+The implementation is currently under review in [Pull Request #1](https://github.com/supun22lakshan/agriconnect-arround-sri-lanka/pull/1), from `feature/agriconnect-full-stack` into `main`. The production branch has not been updated by this work.
 
-### Implemented so far
+## Key capabilities implemented
 
-- Email/password registration and login for farmer and buyer roles, using HttpOnly access cookies.
-- Farmer registration with farm name, district and province; new farmer accounts start in pending verification.
-- Customer registration with buyer type and Sri Lankan NIC format validation (format only, not identity verification).
-- Public marketplace browsing with district/category/buyer-type filters and retail/wholesale prices.
-- Verified-farmer-only product publishing with required image uploads, freshness and stock validation.
-- Farmer inventory dashboard with listing counts and the ability to hide active listings.\n- Public agriculture news and subsidy feed with category filters, publication/expiry controls and source links.\n- Administrator notice publisher with draft/publish workflow and optional English, Sinhala and Tamil translations.
-- Frontend production build verified by GitHub Actions; backend syntax workflow is being introduced.
+### Marketplace and accounts
+- Farmer and customer registration/login with role-based access and HttpOnly authentication cookies.
+- Farmer verification workflow with administrator review and audit history.
+- Produce listings with images, freshness dates, stock and retail/wholesale pricing.
+- Search, filtering, sorting and pagination.
+- Saved produce, configurable price/availability alerts and comparison of up to three listings.
 
-## Architecture
+### Orders and farmer tools
+- Single-product checkout with farm pickup or cash-on-delivery options.
+- Farmer order management, order status history and customer order tracking.
+- Delivery detail updates (manual; no courier integration).
+- Inventory adjustments, low-stock thresholds and stock movement history.
+- Verified-order farmer reviews and ratings.
+- Live bidding with farmer winner confirmation and auction checkout.
 
-| Directory | Responsibility | Deployment target |
+### Agricultural support
+- Agriculture news/subsidy publishing workflow with source links and validity dates.
+- Agrarian service-centre directory and map management (requires verified centre records).
+- Crop Doctor image-analysis API integration with an ONNX model readiness gate.
+- English, Sinhala and Tamil interface foundations.
+
+### Notifications
+- Persistent in-app notification inbox for supported order, delivery, bidding, review, verification, price and availability events.
+- The interface polls for updates while open. Browser push, email and SMS delivery are not implemented.
+
+## Technology stack
+
+| Layer | Technologies | Intended hosting |
 |---|---|---|
-| `client/` | React, Vite, Tailwind CSS, routing and English/Sinhala/Tamil UI | Vercel |
-| `server/` | Node.js, Express, MongoDB/Mongoose, authentication and Socket.io | Render |
-| `ml-service/` | Python FastAPI crop-image analysis API | Render |
-| `docs/` | Architecture and development notes | GitHub |
+| Frontend | React, Vite, Tailwind CSS, React Router, i18next, Leaflet, Recharts | Vercel |
+| Backend | Node.js, Express, MongoDB, Mongoose, JWT, Socket.IO | Render |
+| Image analysis | Python, FastAPI, ONNX Runtime, Pillow | Render |
+| Media storage | Cloudinary | Cloudinary |
+| Database | MongoDB Atlas | MongoDB Atlas |
 
-MongoDB Atlas will provide the hosted database. Cloudinary will store uploaded produce and crop images.
+## Repository structure
 
-## Planned platform modules
-
-- Farmer, retail customer, wholesale customer and administrator roles.
-- Farmer profiles and produce listings with mandatory photos, stock and freshness dates.
-- Retail and wholesale purchasing workflows.
-- Farm pickup locations and agricultural distribution-centre maps.
-- Moderated government agriculture notices and subsidy information (initial publishing and public feed implemented).
-- Crop and paddy image analysis with model confidence and advisory guidance.
-- Seasonal crop analytics with transparent data sources.
-- Verified-order farmer reviews.
-- Separate real-time bidding and auction experience.
-- English, Sinhala and Tamil navigation assistance.
-- Weather, messaging, notifications and QR order handover receipts.
+- `client/` — React frontend
+- `server/` — Express API and MongoDB models
+- `ml-service/` — crop image analysis service
+- `docs/` — API and development documentation
 
 ## Local development
 
-### Client
-
+### Frontend
 ```bash
 cd client
 npm install
@@ -52,8 +60,7 @@ cp .env.example .env
 npm run dev
 ```
 
-### Server
-
+### Backend
 ```bash
 cd server
 npm install
@@ -62,7 +69,6 @@ npm run dev
 ```
 
 ### ML service
-
 ```bash
 cd ml-service
 python -m venv .venv
@@ -72,16 +78,23 @@ cp .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-Set your own local MongoDB URI and random JWT secrets in `server/.env`. Never commit real credentials.
+Set local environment variables using the example files. Never commit real credentials. For hosted environments, configure secrets directly in the hosting provider.
 
-## Safety and data integrity
+## Release and operational notes
 
-- NIC format validation is not proof of identity. Actual identity verification requires an authorised verification process.
-- Product expiry and stock rules must be enforced by the API, not only by the browser.
-- Auction bids must be validated and persisted atomically on the server.
-- Crop-disease predictions are decision-support outputs, not guaranteed diagnoses.
-- Government subsidy and distribution information must be sourced from official, current records.
+- Configure MongoDB Atlas, Cloudinary, Vercel, Render and all environment variables before production deployment.
+- Order and auction checkout use MongoDB transactions; use a MongoDB deployment that supports transactions, such as an Atlas replica set.
+- Create the initial administrator securely using the documented `npm run admin:create` workflow and private environment variables. Never place administrator credentials in source control.
+- Crop Doctor inference intentionally remains disabled until the exact class-label ordering for the selected checkpoint is independently verified. Its output is not a confirmed diagnosis and has not been independently validated for Sri Lankan field conditions.
+- Populate agrarian service centres and public subsidy notices only with verified, current official information.
+- NIC validation checks format only; it does not establish identity.
+- PayHere/card payments, courier integrations, GPS driver tracking, browser push, email and SMS notifications are not implemented.
+- The application has CI checks, but a passing build or syntax check does not replace staging smoke tests, security review or production configuration validation.
 
-## Development plan
+## Documentation
 
-See [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) for the staged implementation sequence.
+See [API documentation](docs/API.md) and the [development roadmap](docs/DEVELOPMENT_ROADMAP.md).
+
+## Current verification
+
+Check the status of the latest workflows and review the outstanding release checklist in [Pull Request #1](https://github.com/supun22lakshan/agriconnect-arround-sri-lanka/pull/1).
