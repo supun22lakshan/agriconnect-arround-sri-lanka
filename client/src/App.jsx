@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Languages, Leaf, Search, Sprout, MapPin, ShoppingBasket, RefreshCw } from "lucide-react";
+import { Languages, Leaf, Search, Sprout, MapPin, ShoppingBasket, RefreshCw, UserRound, LogOut, LayoutDashboard, PlusCircle } from "lucide-react";
+import AuthPanel from "./components/AuthPanel.jsx";
+import FarmerDashboard from "./components/FarmerDashboard.jsx";
+import AddProductForm from "./components/AddProductForm.jsx";
+import { fetchCurrentUser, logoutAccount } from "./services/authService.js";
 import { fetchProducts } from "./services/productService.js";
 
 const languages = [
@@ -39,6 +43,8 @@ export default function App() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [user, setUser] = useState(null);
+  const [view, setView] = useState("marketplace");
 
   async function loadProducts(activeFilters = filters) {
     setLoading(true);
@@ -55,6 +61,18 @@ export default function App() {
 
   useEffect(() => { loadProducts(filters); }, []);
 
+  useEffect(() => { fetchCurrentUser().then((result) => setUser(result.user)).catch(() => setUser(null)); }, []);
+
+  async function handleLogout() {
+    try { await logoutAccount(); } finally { setUser(null); setView("marketplace"); }
+  }
+
+  function handleAuthSuccess(account) {
+    setUser(account);
+    setView(account.role === "farmer" ? "dashboard" : "marketplace");
+    i18n.changeLanguage(account.preferredLanguage || "en");
+  }
+
   function updateFilter(key, value) {
     setFilters((current) => ({ ...current, [key]: value }));
   }
@@ -66,7 +84,7 @@ export default function App() {
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50 text-slate-800">
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
+      <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5">
         <a href="/" className="flex items-center gap-2 font-bold text-green-900"><Sprout aria-hidden="true" /><span>AgriConnect</span></a>
         <label className="flex items-center gap-2 rounded-full border border-green-100 bg-white px-3 py-2 text-sm shadow-sm">
           <Languages size={17} aria-hidden="true" /><span className="sr-only">Language</span>
@@ -74,8 +92,19 @@ export default function App() {
             {languages.map((language) => <option key={language.code} value={language.code}>{language.label}</option>)}
           </select>
         </label>
+        <nav className="flex flex-wrap items-center gap-2 text-sm">
+          <button type="button" onClick={() => setView("marketplace")} className="rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50">Marketplace</button>
+          {user?.role === "farmer" && <>
+            <button type="button" onClick={() => setView("dashboard")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><LayoutDashboard size={15}/> Dashboard</button>
+            {user.farmerVerification === "verified" && <button type="button" onClick={() => setView("add")} className="inline-flex items-center gap-1 rounded-lg bg-green-700 px-3 py-2 font-semibold text-white hover:bg-green-800"><PlusCircle size={15}/> Add produce</button>}
+          </>}
+          {user ? <button type="button" onClick={handleLogout} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50"><LogOut size={15}/> Log out</button> : <button type="button" onClick={() => setView("auth")} className="inline-flex items-center gap-1 rounded-lg bg-green-700 px-3 py-2 font-semibold text-white hover:bg-green-800"><UserRound size={15}/> Log in / Register</button>}
+        </nav>
       </header>
 
+      {view === "auth" ? <div className="mx-auto max-w-7xl px-5 py-12"><AuthPanel onSuccess={handleAuthSuccess} onCancel={() => setView("marketplace")} /></div> :
+       view === "dashboard" && user?.role === "farmer" ? (user.farmerVerification === "verified" ? <FarmerDashboard /> : <section className="mx-auto max-w-3xl px-5 py-24 text-center"><div className="rounded-3xl border border-amber-200 bg-amber-50 p-8"><Sprout className="mx-auto text-amber-700" size={38}/><h1 className="mt-4 text-2xl font-extrabold text-amber-950">Farmer verification pending</h1><p className="mt-2 text-amber-900">Your farmer profile is awaiting administrator verification. Product publishing becomes available after approval.</p><p className="mt-3 text-sm text-amber-800">Current status: {user.farmerVerification || "pending"}</p></div></section>) :
+       view === "add" && user?.role === "farmer" && user.farmerVerification === "verified" ? <div className="mx-auto max-w-5xl px-5 py-10"><AddProductForm onCreated={() => setView("dashboard")} onCancel={() => setView("dashboard")} /></div> : <>
       <section className="relative isolate overflow-hidden bg-green-950 px-5 py-20 text-white sm:py-28">
         <div className="absolute inset-0 -z-10 opacity-20" style={{ backgroundImage: "radial-gradient(circle at 20% 20%, #facc15 0, transparent 28%), radial-gradient(circle at 80% 80%, #4ade80 0, transparent 30%)" }} />
         <div className="mx-auto max-w-6xl">
@@ -120,6 +149,7 @@ export default function App() {
       </section>
 
       <footer className="border-t border-green-100 bg-white px-5 py-8 text-center text-sm text-slate-500">AgriConnect Around Sri Lanka · Connecting farmers and buyers</footer>
+      </>}
     </main>
   );
 }
