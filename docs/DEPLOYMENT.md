@@ -4,6 +4,10 @@ This guide describes the intended hosting layout. It does not mean the services 
 
 ## 1. Services and build settings
 
+The repository includes a Render Blueprint at [`render.yaml`](../render.yaml) for the API and Crop Doctor services. In Render, create a new Blueprint Instance and select this repository. The Blueprint intentionally leaves database, authentication, Cloudinary and frontend-origin values for private configuration. Review the selected plans and expected resource limits before creating services.
+
+For Vercel, import the repository, set the project root to `client`, use `npm install` as the install command, `npm run build` as the build command and `dist` as the output directory. The `client/vercel.json` file supplies the SPA fallback needed by React Router direct links and page refreshes.
+
 | Service | Root directory | Build / install | Start |
 |---|---|---|---|
 | Frontend (Vercel) | `client` | `npm install && npm run build` | Vercel static output: `dist` |
@@ -36,7 +40,7 @@ Configure these privately in the Render API service:
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`: required for image uploads.
 - `ML_SERVICE_URL`: the public ML service origin if the backend integration needs it.
 
-Render supplies `PORT`; the API reads it automatically. Do not commit real values to the repository.
+Render supplies `PORT`; the API reads it automatically. Set `ML_SERVICE_URL` to the deployed Crop Doctor service origin. Set `CLIENT_URL` to the exact Vercel production origin. Do not commit real values to the repository.
 
 After deployment, check `https://YOUR-API-HOST/api/health`. The API root itself is not a health route and may return a 404 JSON response.
 
@@ -51,11 +55,11 @@ Configure these privately in the Render ML service:
 - `MODEL_FILENAME=model_int8.onnx`
 - `MODEL_LABELS_PATH=./app/labels.json`
 - `MODEL_LABELS_CONFIRMED=false`
-- Optional `MODEL_PATH`: path to a model file already present in the service container; if set, it overrides downloading the model from the model repository.
+- Optional `MODEL_PATH`: set only when a model file is already present in the service container; if set, it overrides downloading the model from the model repository. Leave it unset when using the configured model repository.
 
 **Keep `MODEL_LABELS_CONFIRMED=false`.** The current label file is a candidate list, not independently verified against the exact output order of the selected checkpoint. The ML health endpoint should report `model_ready: false`, and diagnosis requests should safely return service unavailable until that mapping is verified. Do not enable it just to make the health check green.
 
-Check `https://YOUR-ML-HOST/health` after deployment. A healthy service process with `model_ready: false` is expected while the label-order gate remains closed.
+Set the Vercel `VITE_API_URL` to `https://YOUR-API-HOST/api`, `VITE_SOCKET_URL` to `https://YOUR-API-HOST`, and `VITE_ML_API_URL` to `https://YOUR-ML-HOST`, then trigger a new frontend deployment. Check `https://YOUR-ML-HOST/health` after deployment. A healthy service process with `model_ready: false` is expected while the label-order gate remains closed.
 
 ## 5. One-time administrator setup
 
