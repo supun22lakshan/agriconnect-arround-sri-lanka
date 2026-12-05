@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Languages, Leaf, Search, Sprout, MapPin, ShoppingBasket, RefreshCw, UserRound, LogOut, LayoutDashboard, PlusCircle, SlidersHorizontal, X, Heart } from "lucide-react";
+import { Languages, Leaf, Search, Sprout, MapPin, ShoppingBasket, RefreshCw, UserRound, LogOut, LayoutDashboard, PlusCircle, SlidersHorizontal, X, Heart, ArrowLeftRight } from "lucide-react";
 import AuthPanel from "./components/AuthPanel.jsx";
 import FarmerDashboard from "./components/FarmerDashboard.jsx";
 import AddProductForm from "./components/AddProductForm.jsx";
@@ -24,7 +24,7 @@ const languages = [
 
 const initialFilters = { q: "", category: "", district: "", minPrice: "", maxPrice: "", minStock: "", customerType: "retail", sort: "newest" };
 
-function ProductCard({ product, customerType, canOrder, canSave, isSaved, onToggleSave, onBuy }) {
+function ProductCard({ product, customerType, canOrder, canSave, isSaved, onToggleSave, isCompared, onToggleCompare, onBuy }) {
   const price = customerType === "wholesale" ? product.wholesalePrice : product.retailPrice;
   return (
     <article className="overflow-hidden rounded-2xl border border-green-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
@@ -43,7 +43,8 @@ function ProductCard({ product, customerType, canOrder, canSave, isSaved, onTogg
         {customerType === "wholesale" && <p className="mt-1 text-xs text-slate-500">Minimum order: {product.wholesaleMinimumQuantity} {product.unit}</p>}
         <p className="mt-3 text-sm text-slate-600">Available: {product.stockQuantity} {product.unit}</p>
         <p className="mt-1 text-xs text-slate-500">Fresh until {new Date(product.freshnessDate).toLocaleDateString()}</p>
-        {canOrder && <button type="button" onClick={() => onBuy(product)} className="mt-5 w-full rounded-xl bg-green-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-green-800">Buy this produce</button>}
+        <button type="button" onClick={() => onToggleCompare(product)} aria-pressed={isCompared} className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${isCompared ? "border-green-700 bg-green-50 text-green-800" : "border-slate-200 text-slate-700 hover:bg-slate-50"}`}><ArrowLeftRight size={16}/>{isCompared ? "Remove from comparison" : "Add to compare"}</button>
+        {canOrder && <button type="button" onClick={() => onBuy(product)} className="mt-3 w-full rounded-xl bg-green-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-green-800">Buy this produce</button>}
       </div>
     </article>
   );
@@ -60,6 +61,8 @@ export default function App() {
   const [checkoutProduct, setCheckoutProduct] = useState(null);
   const [pendingCheckout, setPendingCheckout] = useState(null);
   const [savedIds, setSavedIds] = useState([]);
+  const [compareProducts, setCompareProducts] = useState([]);
+  const [showComparison, setShowComparison] = useState(false);
 
   async function loadProducts(activeFilters = filters) {
     setLoading(true);
@@ -98,6 +101,14 @@ export default function App() {
   function submitSearch(event) {
     event.preventDefault();
     loadProducts(filters);
+  }
+
+  function toggleCompareProduct(product) {
+    setCompareProducts((current) => {
+      if (current.some((item) => item._id === product._id)) return current.filter((item) => item._id !== product._id);
+      if (current.length >= 3) { setError("You can compare up to three products at a time."); return current; }
+      return [...current, product];
+    });
   }
 
   async function toggleSavedProduct(product) {
@@ -201,9 +212,30 @@ export default function App() {
           </div>
         </form>
 
+        {compareProducts.length > 0 && <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-green-200 bg-green-50 p-4">
+          <div><p className="font-bold text-green-950">Compare products <span className="ml-1 rounded-full bg-white px-2 py-0.5 text-xs">{compareProducts.length}/3</span></p><p className="mt-1 text-sm text-green-800">Select up to three produce listings to compare side by side.</p></div>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setShowComparison((value) => !value)} className="inline-flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-green-800"><ArrowLeftRight size={16}/>{showComparison ? "Hide comparison" : "Compare now"}</button><button type="button" onClick={() => { setCompareProducts([]); setShowComparison(false); }} className="rounded-lg border border-green-200 bg-white px-4 py-2.5 text-sm font-semibold text-green-900 hover:bg-green-100">Clear</button></div>
+        </div>}
+        {showComparison && compareProducts.length > 0 && <div className="mb-8 overflow-x-auto rounded-2xl border border-green-100 bg-white p-4 shadow-sm">
+          <h3 className="mb-4 text-xl font-extrabold text-green-950">Side-by-side comparison</h3>
+          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+            <thead><tr><th className="w-36 border-b border-slate-200 p-3 text-slate-500">Details</th>{compareProducts.map((item) => <th key={item._id} className="border-b border-slate-200 p-3 align-top"><div className="font-bold text-slate-900">{item.title}</div><button type="button" onClick={() => toggleCompareProduct(item)} className="mt-2 text-xs font-semibold text-rose-700 hover:underline">Remove</button></th>)}</tr></thead>
+            <tbody>
+              <tr><th className="border-b border-slate-100 p-3 text-slate-500">Category</th>{compareProducts.map((item) => <td key={item._id} className="border-b border-slate-100 p-3">{item.category}</td>)}</tr>
+              <tr><th className="border-b border-slate-100 p-3 text-slate-500">District</th>{compareProducts.map((item) => <td key={item._id} className="border-b border-slate-100 p-3">{item.district}</td>)}</tr>
+              <tr><th className="border-b border-slate-100 p-3 text-slate-500">Farmer</th>{compareProducts.map((item) => <td key={item._id} className="border-b border-slate-100 p-3">{item.farmer?.name || "Verified farmer"}</td>)}</tr>
+              <tr><th className="border-b border-slate-100 p-3 text-slate-500">Farmer rating</th>{compareProducts.map((item) => <td key={item._id} className="border-b border-slate-100 p-3">{item.farmerRating?.reviewCount ? `★ ${item.farmerRating.averageRating.toFixed(1)} (${item.farmerRating.reviewCount})` : "No reviews yet"}</td>)}</tr>
+              <tr><th className="border-b border-slate-100 p-3 text-slate-500">Retail price</th>{compareProducts.map((item) => <td key={item._id} className="border-b border-slate-100 p-3 font-semibold">Rs. {Number(item.retailPrice).toLocaleString("en-LK")} / {item.unit}</td>)}</tr>
+              <tr><th className="border-b border-slate-100 p-3 text-slate-500">Wholesale price</th>{compareProducts.map((item) => <td key={item._id} className="border-b border-slate-100 p-3">Rs. {Number(item.wholesalePrice).toLocaleString("en-LK")} / {item.unit}</td>)}</tr>
+              <tr><th className="border-b border-slate-100 p-3 text-slate-500">Wholesale minimum</th>{compareProducts.map((item) => <td key={item._id} className="border-b border-slate-100 p-3">{item.wholesaleMinimumQuantity} {item.unit}</td>)}</tr>
+              <tr><th className="border-b border-slate-100 p-3 text-slate-500">Available stock</th>{compareProducts.map((item) => <td key={item._id} className="border-b border-slate-100 p-3">{item.stockQuantity} {item.unit}</td>)}</tr>
+              <tr><th className="border-b border-slate-100 p-3 text-slate-500">Fresh until</th>{compareProducts.map((item) => <td key={item._id} className="border-b border-slate-100 p-3">{new Date(item.freshnessDate).toLocaleDateString()}</td>)}</tr>
+            </tbody>
+          </table>
+        </div>}
         {error && <div role="alert" className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}<button onClick={() => loadProducts()} className="inline-flex items-center gap-1 font-bold"><RefreshCw size={15} /> Retry</button></div>}
         {loading ? <p className="py-16 text-center text-slate-500">Loading fresh produce…</p> :
-          products.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{products.map((product) => <ProductCard key={product._id} product={product} customerType={user?.role === "customer" ? user.customerType : filters.customerType} canOrder={!user || user.role === "customer"} canSave={user?.role === "customer"} isSaved={savedIds.includes(product._id)} onToggleSave={toggleSavedProduct} onBuy={(selected) => { if (user?.role === "customer") { setCheckoutProduct(selected); setView("checkout"); } else { setPendingCheckout(selected); setView("auth"); } }} />)}</div> :
+          products.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{products.map((product) => <ProductCard key={product._id} product={product} customerType={user?.role === "customer" ? user.customerType : filters.customerType} canOrder={!user || user.role === "customer"} canSave={user?.role === "customer"} isSaved={savedIds.includes(product._id)} onToggleSave={toggleSavedProduct} isCompared={compareProducts.some((item) => item._id === product._id)} onToggleCompare={toggleCompareProduct} onBuy={(selected) => { if (user?.role === "customer") { setCheckoutProduct(selected); setView("checkout"); } else { setPendingCheckout(selected); setView("auth"); } }} />)}</div> :
           <div className="rounded-2xl border border-dashed border-green-200 bg-white/70 px-6 py-16 text-center"><Leaf className="mx-auto text-green-600" size={34} /><h3 className="mt-4 text-xl font-bold text-green-950">No matching products yet</h3><p className="mt-2 text-slate-600">Try another district or category, or check back later.</p></div>
         }
       </section>
