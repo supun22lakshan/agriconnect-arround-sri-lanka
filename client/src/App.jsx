@@ -33,6 +33,7 @@ function ProductCard({ product, customerType, canOrder, onBuy }) {
           <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">{product.category}</span>
         </div>
         <p className="mt-2 flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} />{product.district}</p>
+        {product.farmerRating?.reviewCount > 0 && <p className="mt-2 flex items-center gap-1 text-sm font-semibold text-amber-700"><span aria-hidden="true">★</span>{product.farmerRating.averageRating.toFixed(1)} <span className="font-normal text-slate-500">({product.farmerRating.reviewCount} verified reviews)</span></p>}
         <p className="mt-4 text-2xl font-extrabold text-green-800">Rs. {Number(price).toLocaleString("en-LK")} <span className="text-sm font-medium text-slate-500">/ {product.unit}</span></p>
         {customerType === "wholesale" && <p className="mt-1 text-xs text-slate-500">Minimum order: {product.wholesaleMinimumQuantity} {product.unit}</p>}
         <p className="mt-3 text-sm text-slate-600">Available: {product.stockQuantity} {product.unit}</p>
