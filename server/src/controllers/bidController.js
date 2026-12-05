@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { BidLot, Order, Product, User } from "../models/index.js";
+import { notifyUser } from "../utils/notifyUser.js";
 
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const publicFields = "farmer product quantity title startingPrice minimumIncrement currentPrice startsAt endsAt status highestBidder bids.amount bids.placedAt awardedAt winnerOrder createdAt";
@@ -66,6 +67,7 @@ export const placeBid = asyncHandler(async (req, res) => {
     { new: true, runValidators: true },
   ).select(publicFields).populate("highestBidder", "name").lean();
   if (!updated) return res.status(409).json({ success: false, message: "Another bid was placed first. Refresh the auction and try again." });
+  await notifyUser(lot.farmer, { type: "bid", title: "New auction bid", message: "A customer placed a new bid of Rs. " + amount.toLocaleString("en-LK") + ".", link: "/#live-bidding" });
   res.status(201).json({ success: true, lot: updated });
 });
 
@@ -133,5 +135,6 @@ export const checkoutWinningBid = asyncHandler(async (req, res) => {
     });
   } finally { await session.endSession(); }
   const order = await Order.findById(orderId).select("customer auctionLot items totalAmount fulfillmentMethod paymentMethod paymentStatus status statusHistory pickupNote deliveryDetails createdAt").lean();
+  await notifyUser(order.items[0].farmer, { type: "order", title: "Winning bid checkout", message: "The winning bidder has placed an order for your auction lot.", link: "/orders" });
   res.status(201).json({ success: true, order });
 });
