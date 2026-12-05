@@ -4,7 +4,7 @@ import { uploadImageBuffer, deleteImage } from "../services/cloudinaryService.js
 
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
-function escapeRegex(value) { return value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\function isFresh(product) {"); }
+function escapeRegex(value) { return value.replace(/[.*+?^${}()|[\\]\\\\]/g, (character) => `\\${character}`); }
 
 function isFresh(product) {
   return product.freshnessDate && product.freshnessDate.getTime() > Date.now() && product.status === "available" && product.stockQuantity > 0;
