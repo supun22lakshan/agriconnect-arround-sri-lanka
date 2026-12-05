@@ -1,0 +1,27 @@
+import mongoose from "mongoose";
+
+const orderItemSchema = new mongoose.Schema({
+  product: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true },
+  farmer: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  titleSnapshot: { type: String, required: true, trim: true },
+  quantity: { type: Number, required: true, min: 0.001 },
+  unitPrice: { type: Number, required: true, min: 0 },
+  unit: { type: String, required: true },
+}, { _id: false });
+
+const orderSchema = new mongoose.Schema({
+  customer: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  items: { type: [orderItemSchema], required: true, validate: (items) => items.length > 0 },
+  totalAmount: { type: Number, required: true, min: 0 },
+  fulfillmentMethod: { type: String, enum: ["farm_pickup", "delivery"], required: true },
+  paymentMethod: { type: String, enum: ["cash_on_delivery", "farm_pickup", "payhere_sandbox"], required: true },
+  paymentStatus: { type: String, enum: ["pending", "paid", "failed", "refunded"], default: "pending" },
+  status: { type: String, enum: ["pending", "confirmed", "ready_for_pickup", "in_transit", "completed", "cancelled"], default: "pending", index: true },
+  pickupNote: { type: String, trim: true, maxlength: 500 },
+  completedAt: { type: Date, default: null },
+}, { timestamps: true });
+
+orderSchema.index({ customer: 1, createdAt: -1 });
+orderSchema.index({ "items.farmer": 1, status: 1, createdAt: -1 });
+
+export default mongoose.model("Order", orderSchema);
