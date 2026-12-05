@@ -45,6 +45,7 @@ export async function updateFarmerVerification(req, res, next) {
     if (typeof note !== "string" || note.trim().length > 500) {
       return res.status(400).json({ success: false, message: "Review note must be 500 characters or fewer." });
     }
+    if (status === "rejected" && !note.trim()) return res.status(400).json({ success: false, message: "Add a short reason before rejecting an application." });
     const farmer = await User.findOneAndUpdate(
       { _id: id, role: "farmer" },
       { $set: { farmerVerification: status, farmerVerificationNote: note.trim(), farmerVerifiedAt: new Date(), farmerVerifiedBy: req.user._id } },
