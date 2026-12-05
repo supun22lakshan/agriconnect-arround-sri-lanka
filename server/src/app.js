@@ -11,6 +11,7 @@ import newsRoutes from "./routes/newsRoutes.js";
 import distributionCenterRoutes from "./routes/distributionCenterRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
+import bidRoutes from "./routes/bidRoutes.js";
 
 const app = express();
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173").split(",").map((value) => value.trim());
@@ -30,6 +31,7 @@ app.use("/api/news", newsRoutes);
 app.use("/api/centers", distributionCenterRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/reviews", reviewRoutes);
+app.use("/api/bids", bidRoutes);
 
 app.use((_req, res) => res.status(404).json({ success: false, message: "Route not found." }));
 app.use((error, _req, res, _next) => {
