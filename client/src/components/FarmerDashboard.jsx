@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BarChart3, CheckCircle2, Clock3, EyeOff, Leaf, PackageCheck, RefreshCw, Sprout, Truck, Wallet, XCircle } from "lucide-react";
 import { fetchFarmerOrders, fetchFarmerSalesSummary, updateDeliveryDetails, updateOrderStatus } from "../services/orderService.js";
-import { fetchMyProducts, hideProduct } from "../services/productService.js";
+import { fetchMyProducts, hideProduct, updateProductInventory } from "../services/productService.js";
 import { fetchFarmerReviews } from "../services/reviewService.js";
 
 function ShoppingCartIcon() { return <span aria-hidden="true" className="text-green-700">🛒</span>; }
@@ -22,6 +22,8 @@ export default function FarmerDashboard({ user }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
+  const [inventoryDrafts, setInventoryDrafts] = useState({});
+  const [busyInventoryId, setBusyInventoryId] = useState("");
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [orderError, setOrderError] = useState("");
@@ -138,6 +140,29 @@ export default function FarmerDashboard({ user }) {
       setOrderError(requestError.message || "Could not update this order.");
     } finally {
       setBusyOrderId("");
+    }
+  }
+
+  async function handleInventoryUpdate(event, product) {
+    event.preventDefault();
+    const draft = inventoryDrafts[product._id] || {};
+    const stockQuantity = Number(draft.stockQuantity ?? product.stockQuantity);
+    const lowStockThreshold = Number(draft.lowStockThreshold ?? product.lowStockThreshold ?? 5);
+    setBusyInventoryId(product._id);
+    setError("");
+    try {
+      await updateProductInventory(product._id, {
+        stockQuantity,
+        lowStockThreshold,
+        reason: draft.reason || "correction",
+        note: draft.note || "",
+      });
+      setOrderNotice("Inventory updated. Stock history has been recorded.");
+      await load();
+    } catch (requestError) {
+      setError(requestError.message || "Could not update product inventory.");
+    } finally {
+      setBusyInventoryId("");
     }
   }
 
@@ -276,6 +301,31 @@ export default function FarmerDashboard({ user }) {
                       <h3 className="font-bold text-slate-900">{product.title}</h3>
                       <p className="mt-1 text-sm text-slate-500">{product.stockQuantity} {product.unit} · Rs. {Number(product.retailPrice).toLocaleString("en-LK")} retail · {product.district}</p>
                       <p className="mt-1 text-xs capitalize text-slate-500">Status: {status} · Fresh until {new Date(product.freshnessDate).toLocaleDateString()}</p>
+                      {!expired && product.status !== "hidden" && product.status !== "draft" && <p className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${product.stockQuantity <= (product.lowStockThreshold ?? 5) ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}`}>{product.stockQuantity <= (product.lowStockThreshold ?? 5) ? "Low stock" : "Stock healthy"} · Alert at {product.lowStockThreshold ?? 5} {product.unit}</p>}
+                      <form onSubmit={(event) => handleInventoryUpdate(event, product)} className="mt-3 grid gap-2 rounded-xl border border-green-100 bg-green-50/60 p-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <label className="text-xs font-semibold text-slate-700">New stock ({product.unit})
+                          <input type="number" min="0" max="1000000000" step="1" required value={inventoryDrafts[product._id]?.stockQuantity ?? product.stockQuantity} onChange={(event) => setInventoryDrafts((current) => ({ ...current, [product._id]: { ...(current[product._id] || {}), stockQuantity: event.target.value } }))} className="mt-1 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-sm"/>
+                        </label>
+                        <label className="text-xs font-semibold text-slate-700">Low-stock alert level
+                          <input type="number" min="0" max="1000000000" step="1" required value={inventoryDrafts[product._id]?.lowStockThreshold ?? product.lowStockThreshold ?? 5} onChange={(event) => setInventoryDrafts((current) => ({ ...current, [product._id]: { ...(current[product._id] || {}), lowStockThreshold: event.target.value } }))} className="mt-1 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-sm"/>
+                        </label>
+                        <label className="text-xs font-semibold text-slate-700">Adjustment reason
+                          <select value={inventoryDrafts[product._id]?.reason || "correction"} onChange={(event) => setInventoryDrafts((current) => ({ ...current, [product._id]: { ...(current[product._id] || {}), reason: event.target.value } }))} className="mt-1 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-sm">
+                            <option value="restock">New stock added</option><option value="correction">Stock correction</option><option value="damaged">Damaged / removed</option><option value="other">Other</option>
+                          </select>
+                        </label>
+                        <label className="text-xs font-semibold text-slate-700">Note (optional)
+                          <input type="text" maxLength="200" value={inventoryDrafts[product._id]?.note || ""} onChange={(event) => setInventoryDrafts((current) => ({ ...current, [product._id]: { ...(current[product._id] || {}), note: event.target.value } }))} placeholder="Short reason for this change" className="mt-1 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-sm"/>
+                        </label>
+                        <button type="submit" disabled={busyInventoryId === product._id} className="rounded-lg bg-green-700 px-3 py-2.5 text-sm font-bold text-white hover:bg-green-800 disabled:opacity-60 sm:col-span-2 lg:col-span-4">{busyInventoryId === product._id ? "Saving stock…" : "Update inventory"}</button>
+                      </form>
+                      {Array.isArray(product.inventoryHistory) && product.inventoryHistory.length > 0 && <details className="mt-3 rounded-lg border border-slate-100 bg-slate-50 p-3">
+                        <summary className="cursor-pointer text-xs font-bold text-slate-700">Stock movement history ({product.inventoryHistory.length} recent changes)</summary>
+                        <ol className="mt-3 space-y-2">{[...product.inventoryHistory].reverse().map((movement, index) => <li key={`${movement.changedAt}-${index}`} className="flex flex-wrap items-start justify-between gap-2 border-t border-slate-200 pt-2 text-xs">
+                          <span className="font-semibold text-slate-700">{movement.previousQuantity} → {movement.newQuantity} {product.unit} · {movement.reason.replace("_", " ")}{movement.note ? ` · ${movement.note}` : ""}</span>
+                          <time className="text-slate-400">{movement.changedAt ? new Date(movement.changedAt).toLocaleString() : ""}</time>
+                        </li>)}</ol>
+                      </details>}
                     </div>
                     {product.status === "available" && !expired && <button type="button" onClick={() => handleHide(product._id)} disabled={busyId === product._id} className="inline-flex items-center justify-center gap-2 rounded-lg border border-amber-200 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-60"><EyeOff size={15} /> {busyId === product._id ? "Hiding…" : "Hide listing"}</button>}
                   </article>
