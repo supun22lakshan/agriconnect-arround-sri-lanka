@@ -13,7 +13,7 @@ The first development milestone is implemented on **`feature/agriconnect-full-st
 - Customer registration with buyer type and Sri Lankan NIC format validation (format only, not identity verification).
 - Public marketplace browsing with district/category/buyer-type filters and retail/wholesale prices.
 - Verified-farmer-only product publishing with required image uploads, freshness and stock validation.
-- Farmer inventory dashboard with listing counts and the ability to hide active listings.
+- Farmer inventory dashboard with listing counts and the ability to hide active listings.\n- Public agriculture news and subsidy feed with category filters, publication/expiry controls and source links.\n- Administrator notice publisher with draft/publish workflow and optional English, Sinhala and Tamil translations.
 - Frontend production build verified by GitHub Actions; backend syntax workflow is being introduced.
 
 ## Architecture
@@ -33,7 +33,7 @@ MongoDB Atlas will provide the hosted database. Cloudinary will store uploaded p
 - Farmer profiles and produce listings with mandatory photos, stock and freshness dates.
 - Retail and wholesale purchasing workflows.
 - Farm pickup locations and agricultural distribution-centre maps.
-- Moderated government agriculture notices and subsidy information.
+- Moderated government agriculture notices and subsidy information (initial publishing and public feed implemented).
 - Crop and paddy image analysis with model confidence and advisory guidance.
 - Seasonal crop analytics with transparent data sources.
 - Verified-order farmer reviews.
