@@ -81,6 +81,7 @@ Crop image analysis is advisory only. Disease predictions and treatment guidance
 - `GET /orders/mine` — authenticated customer's latest 50 orders.
 - `GET /orders/farmer` — farmer's latest 50 orders.
 - `GET /orders/farmer/summary` — farmer-only aggregate order counts, non-cancelled order value, completed order value, recorded paid amount, pending payment value and monthly completed-order values for the latest six months. Payment value is counted as received only when `paymentStatus` is `paid`; cash collection is not automatically verified.
+- Each order includes `statusHistory`, a timestamped audit trail showing the status, actor role and event note. Both buyer and farmer views display the order activity timeline.
 - `PATCH /orders/:id/status` — customer may cancel pending orders; the owning farmer may confirm, mark ready/in transit, or cancel pending/confirmed orders. Cancellation restores stock transactionally.
 - Payment is recorded as pending. PayHere is not enabled and no payment is captured. Farm pickup uses payment at pickup; delivery uses cash on delivery.
 - MongoDB must support transactions (for example, an Atlas replica set). Multi-item carts, delivery assignment, refunds and payment gateway integration are not part of this initial order API.
