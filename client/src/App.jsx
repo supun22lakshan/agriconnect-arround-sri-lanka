@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Languages, Leaf, Search, Sprout, MapPin, ShoppingBasket, RefreshCw, UserRound, LogOut, LayoutDashboard, PlusCircle, SlidersHorizontal, X } from "lucide-react";
+import { Languages, Leaf, Search, Sprout, MapPin, ShoppingBasket, RefreshCw, UserRound, LogOut, LayoutDashboard, PlusCircle, SlidersHorizontal, X, Heart } from "lucide-react";
 import AuthPanel from "./components/AuthPanel.jsx";
 import FarmerDashboard from "./components/FarmerDashboard.jsx";
 import AddProductForm from "./components/AddProductForm.jsx";
@@ -13,6 +13,8 @@ import { fetchProducts } from "./services/productService.js";
 import CustomerOrders from "./components/CustomerOrders.jsx";
 import LiveBidding from "./components/LiveBidding.jsx";
 import NotificationBell from "./components/NotificationBell.jsx";
+import SavedProducts from "./components/SavedProducts.jsx";
+import { fetchSavedProducts, saveProduct, removeSavedProduct } from "./services/savedProductService.js";
 
 const languages = [
   { code: "en", label: "English" },
@@ -22,7 +24,7 @@ const languages = [
 
 const initialFilters = { q: "", category: "", district: "", minPrice: "", maxPrice: "", minStock: "", customerType: "retail", sort: "newest" };
 
-function ProductCard({ product, customerType, canOrder, onBuy }) {
+function ProductCard({ product, customerType, canOrder, canSave, isSaved, onToggleSave, onBuy }) {
   const price = customerType === "wholesale" ? product.wholesalePrice : product.retailPrice;
   return (
     <article className="overflow-hidden rounded-2xl border border-green-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
@@ -55,7 +57,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [view, setView] = useState("marketplace");
   const [checkoutProduct, setCheckoutProduct] = useState(null);
-  const [pendingCheckout, setPendingCheckout] = useState(null);
+  const [pendingCheckout, setPendingCheckout] = useState(null);\n  const [savedIds, setSavedIds] = useState([]);
 
   async function loadProducts(activeFilters = filters) {
     setLoading(true);
@@ -72,7 +74,7 @@ export default function App() {
 
   useEffect(() => { loadProducts(filters); }, []);
 
-  useEffect(() => { fetchCurrentUser().then((result) => setUser(result.user)).catch(() => setUser(null)); }, []);
+  useEffect(() => { fetchCurrentUser().then(async (result) => { setUser(result.user); if (result.user?.role === "customer") { try { const saved = await fetchSavedProducts(); setSavedIds((saved.items || []).filter((entry) => entry.product).map((entry) => entry.product._id)); } catch { setSavedIds([]); } } }).catch(() => setUser(null)); }, []);
 
   async function handleLogout() {
     try { await logoutAccount(); } finally { setUser(null); setView("marketplace"); }
@@ -108,7 +110,7 @@ export default function App() {
         <nav className="flex flex-wrap items-center gap-2 text-sm">
           <button type="button" onClick={() => setView("marketplace")} className="rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50">Marketplace</button>
           <a href="#live-bidding" className="rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50">Live bidding</a>
-          {user?.role === "customer" && <button type="button" onClick={() => setView("orders")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><ShoppingBasket size={15}/> My orders</button>}
+          {user?.role === "customer" && <button type="button" onClick={() => setView("saved")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><Heart size={15}/> Saved</button>}\n          {user?.role === "customer" && <button type="button" onClick={() => setView("orders")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><ShoppingBasket size={15}/> My orders</button>}
           {user?.role === "admin" && <button type="button" onClick={() => setView("admin")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><LayoutDashboard size={15}/> Admin</button>}
           {user?.role === "farmer" && <>
             <button type="button" onClick={() => setView("dashboard")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><LayoutDashboard size={15}/> Dashboard</button>
@@ -121,7 +123,7 @@ export default function App() {
 
       {view === "auth" ? <div className="mx-auto max-w-7xl px-5 py-12"><AuthPanel onSuccess={handleAuthSuccess} onCancel={() => { setPendingCheckout(null); setView("marketplace"); }} /></div> :
        view === "checkout" && user?.role === "customer" ? <CustomerOrders user={user} product={checkoutProduct} onBack={() => { setCheckoutProduct(null); setView("marketplace"); }} /> :
-       view === "orders" && user?.role === "customer" ? <CustomerOrders user={user} onBack={() => setView("marketplace")} /> :
+       view === "orders" && user?.role === "customer" ? <CustomerOrders user={user} onBack={() => setView("marketplace")} /> :\n       view === "saved" && user?.role === "customer" ? <SavedProducts onBack={() => setView("marketplace")} onBrowse={() => setView("marketplace")} /> :
        view === "admin" && user?.role === "admin" ? <AdminDashboard /> :
        view === "dashboard" && user?.role === "farmer" ? (user.farmerVerification === "verified" ? <FarmerDashboard user={user} /> : <section className="mx-auto max-w-3xl px-5 py-24 text-center"><div className="rounded-3xl border border-amber-200 bg-amber-50 p-8"><Sprout className="mx-auto text-amber-700" size={38}/><h1 className="mt-4 text-2xl font-extrabold text-amber-950">{user.farmerVerification === "rejected" ? "Farmer verification needs attention" : "Farmer verification pending"}</h1><p className="mt-2 text-amber-900">{user.farmerVerification === "rejected" ? "Your application was not approved. Review the administrator note below and update your submitted details before contacting support." : "Your farmer profile is awaiting administrator verification. Product publishing becomes available after approval."}</p><p className="mt-3 text-sm text-amber-800">Current status: {user.farmerVerification || "pending"}</p>{user.farmerVerificationNote && <p className="mt-3 rounded-xl bg-white/70 p-3 text-left text-sm text-amber-950"><strong>Administrator note:</strong> {user.farmerVerificationNote}</p>}</div></section>) :
        view === "add" && user?.role === "farmer" && user.farmerVerification === "verified" ? <div className="mx-auto max-w-5xl px-5 py-10"><AddProductForm onCreated={() => setView("dashboard")} onCancel={() => setView("dashboard")} /></div> : <>
@@ -181,7 +183,7 @@ export default function App() {
 
         {error && <div role="alert" className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}<button onClick={() => loadProducts()} className="inline-flex items-center gap-1 font-bold"><RefreshCw size={15} /> Retry</button></div>}
         {loading ? <p className="py-16 text-center text-slate-500">Loading fresh produce…</p> :
-          products.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{products.map((product) => <ProductCard key={product._id} product={product} customerType={user?.role === "customer" ? user.customerType : filters.customerType} canOrder={!user || user.role === "customer"} onBuy={(selected) => { if (user?.role === "customer") { setCheckoutProduct(selected); setView("checkout"); } else { setPendingCheckout(selected); setView("auth"); } }} />)}</div> :
+          products.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{products.map((product) => <ProductCard key={product._id} product={product} customerType={user?.role === "customer" ? user.customerType : filters.customerType} canOrder={!user || user.role === "customer"} canSave={user?.role === "customer"} isSaved={savedIds.includes(product._id)} onToggleSave={toggleSavedProduct} onBuy={(selected) => { if (user?.role === "customer") { setCheckoutProduct(selected); setView("checkout"); } else { setPendingCheckout(selected); setView("auth"); } }} />)}</div> :
           <div className="rounded-2xl border border-dashed border-green-200 bg-white/70 px-6 py-16 text-center"><Leaf className="mx-auto text-green-600" size={34} /><h3 className="mt-4 text-xl font-bold text-green-950">No matching products yet</h3><p className="mt-2 text-slate-600">Try another district or category, or check back later.</p></div>
         }
       </section>
