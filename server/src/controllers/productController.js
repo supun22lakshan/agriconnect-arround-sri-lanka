@@ -109,3 +109,28 @@ export const hideProduct = asyncHandler(async (req, res) => {
   await product.save();
   res.json({ success: true, message: "Product listing hidden." });
 });
+
+
+export const listMyProducts = asyncHandler(async (req, res) => {
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
+  const filter = { farmer: req.user._id };
+  if (req.query.status && ["draft", "available", "sold_out", "hidden"].includes(req.query.status)) {
+    filter.status = req.query.status;
+  }
+  const [products, total] = await Promise.all([
+    Product.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Product.countDocuments(filter),
+  ]);
+  res.json({
+    success: true,
+    products,
+    summary: {
+      total,
+      available: await Product.countDocuments({ farmer: req.user._id, status: "available", stockQuantity: { $gt: 0 }, freshnessDate: { $gt: new Date() } }),
+      hidden: await Product.countDocuments({ farmer: req.user._id, status: "hidden" }),
+      expired: await Product.countDocuments({ farmer: req.user._id, freshnessDate: { $lte: new Date() } }),
+    },
+    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+  });
+});
