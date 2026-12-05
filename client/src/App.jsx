@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Sprout, Languages } from "lucide-react";
+import { Languages, Leaf, Search, Sprout, MapPin, ShoppingBasket, RefreshCw } from "lucide-react";
+import { fetchProducts } from "./services/productService.js";
 
 const languages = [
   { code: "en", label: "English" },
@@ -7,28 +9,117 @@ const languages = [
   { code: "ta", label: "தமிழ்" },
 ];
 
+const initialFilters = { category: "", district: "", customerType: "retail", sort: "newest" };
+
+function ProductCard({ product, customerType }) {
+  const price = customerType === "wholesale" ? product.wholesalePrice : product.retailPrice;
+  return (
+    <article className="overflow-hidden rounded-2xl border border-green-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+      <div className="aspect-[4/3] bg-green-50">
+        <img src={product.images?.[0]?.url} alt={product.title} className="h-full w-full object-cover" loading="lazy" />
+      </div>
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="font-bold text-slate-900">{product.title}</h3>
+          <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">{product.category}</span>
+        </div>
+        <p className="mt-2 flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} />{product.district}</p>
+        <p className="mt-4 text-2xl font-extrabold text-green-800">Rs. {Number(price).toLocaleString("en-LK")} <span className="text-sm font-medium text-slate-500">/ {product.unit}</span></p>
+        {customerType === "wholesale" && <p className="mt-1 text-xs text-slate-500">Minimum order: {product.wholesaleMinimumQuantity} {product.unit}</p>}
+        <p className="mt-3 text-sm text-slate-600">Available: {product.stockQuantity} {product.unit}</p>
+        <p className="mt-1 text-xs text-slate-500">Fresh until {new Date(product.freshnessDate).toLocaleDateString()}</p>
+      </div>
+    </article>
+  );
+}
+
 export default function App() {
   const { t, i18n } = useTranslation();
+  const [filters, setFilters] = useState(initialFilters);
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadProducts(activeFilters = filters) {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await fetchProducts(activeFilters);
+      setProducts(result.products || []);
+    } catch (requestError) {
+      setError(requestError.message || "Could not load products. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { loadProducts(filters); }, []);
+
+  function updateFilter(key, value) {
+    setFilters((current) => ({ ...current, [key]: value }));
+  }
+
+  function submitSearch(event) {
+    event.preventDefault();
+    loadProducts(filters);
+  }
+
   return (
     <main className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50 text-slate-800">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
-        <a href="/" className="flex items-center gap-2 font-bold text-green-800">
-          <Sprout aria-hidden="true" /><span>AgriConnect</span>
-        </a>
+        <a href="/" className="flex items-center gap-2 font-bold text-green-900"><Sprout aria-hidden="true" /><span>AgriConnect</span></a>
         <label className="flex items-center gap-2 rounded-full border border-green-100 bg-white px-3 py-2 text-sm shadow-sm">
-          <Languages size={17} aria-hidden="true" />
-          <span className="sr-only">Language</span>
+          <Languages size={17} aria-hidden="true" /><span className="sr-only">Language</span>
           <select className="bg-transparent outline-none" value={i18n.resolvedLanguage || "en"} onChange={(event) => i18n.changeLanguage(event.target.value)} aria-label="Select language">
             {languages.map((language) => <option key={language.code} value={language.code}>{language.label}</option>)}
           </select>
         </label>
       </header>
-      <section className="mx-auto flex min-h-[70vh] max-w-5xl flex-col items-center justify-center px-5 py-16 text-center">
-        <span className="mb-5 rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-800">{t("welcome.eyebrow")}</span>
-        <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight text-green-950 sm:text-6xl">{t("welcome.title")}</h1>
-        <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600">{t("welcome.description")}</p>
-        <p className="mt-10 text-sm font-medium text-green-800">{t("welcome.status")}</p>
+
+      <section className="relative isolate overflow-hidden bg-green-950 px-5 py-20 text-white sm:py-28">
+        <div className="absolute inset-0 -z-10 opacity-20" style={{ backgroundImage: "radial-gradient(circle at 20% 20%, #facc15 0, transparent 28%), radial-gradient(circle at 80% 80%, #4ade80 0, transparent 30%)" }} />
+        <div className="mx-auto max-w-6xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm"><Leaf size={16} /> {t("welcome.eyebrow")}</span>
+          <h1 className="mt-7 max-w-3xl text-4xl font-extrabold tracking-tight sm:text-6xl">{t("welcome.title")}</h1>
+          <p className="mt-6 max-w-2xl text-lg leading-8 text-green-50/85">{t("welcome.description")}</p>
+          <a href="#marketplace" className="mt-9 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3 font-bold text-green-950 shadow-lg transition hover:bg-amber-300"><ShoppingBasket size={18} /> Explore marketplace</a>
+        </div>
       </section>
+
+      <section id="marketplace" className="mx-auto max-w-7xl px-5 py-16">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div><p className="text-sm font-bold uppercase tracking-widest text-green-700">From local farms</p><h2 className="mt-2 text-3xl font-extrabold text-green-950">Fresh from the harvest</h2><p className="mt-2 text-slate-600">Discover available produce from verified farmers across Sri Lanka.</p></div>
+          <span className="rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-800">{products.length} products</span>
+        </div>
+
+        <form onSubmit={submitSearch} className="mb-8 grid gap-3 rounded-2xl border border-green-100 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+          <label className="text-sm font-semibold text-slate-700">Buying type
+            <select className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5" value={filters.customerType} onChange={(e) => updateFilter("customerType", e.target.value)}>
+              <option value="retail">Retail</option><option value="wholesale">Wholesale</option>
+            </select>
+          </label>
+          <label className="text-sm font-semibold text-slate-700">Category
+            <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" placeholder="e.g. Vegetables" value={filters.category} onChange={(e) => updateFilter("category", e.target.value)} />
+          </label>
+          <label className="text-sm font-semibold text-slate-700">District
+            <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" placeholder="e.g. Colombo" value={filters.district} onChange={(e) => updateFilter("district", e.target.value)} />
+          </label>
+          <label className="text-sm font-semibold text-slate-700">Sort by
+            <select className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5" value={filters.sort} onChange={(e) => updateFilter("sort", e.target.value)}>
+              <option value="newest">Newest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option>
+            </select>
+          </label>
+          <button type="submit" disabled={loading} className="mt-auto inline-flex items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-3 font-bold text-white hover:bg-green-800 disabled:opacity-60"><Search size={17} /> Search</button>
+        </form>
+
+        {error && <div role="alert" className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}<button onClick={() => loadProducts()} className="inline-flex items-center gap-1 font-bold"><RefreshCw size={15} /> Retry</button></div>}
+        {loading ? <p className="py-16 text-center text-slate-500">Loading fresh produce…</p> :
+          products.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{products.map((product) => <ProductCard key={product._id} product={product} customerType={filters.customerType} />)}</div> :
+          <div className="rounded-2xl border border-dashed border-green-200 bg-white/70 px-6 py-16 text-center"><Leaf className="mx-auto text-green-600" size={34} /><h3 className="mt-4 text-xl font-bold text-green-950">No matching products yet</h3><p className="mt-2 text-slate-600">Try another district or category, or check back later.</p></div>
+        }
+      </section>
+
+      <footer className="border-t border-green-100 bg-white px-5 py-8 text-center text-sm text-slate-500">AgriConnect Around Sri Lanka · Connecting farmers and buyers</footer>
     </main>
   );
 }
