@@ -70,6 +70,12 @@ Crop image analysis is advisory only. Disease predictions and treatment guidance
 - The model's scores are not calibrated probabilities. The service reports them as model scores, includes alternative classes, and flags lower-scoring outputs for review.
 - This model is not validated for Sri Lankan farms, all local cultivars, or all crop diseases. Do not use it alone to choose crop treatments or pesticides. Obtain confirmation from a qualified agricultural extension officer.
 
+## Farmer reviews
+- `POST /reviews` — customer-only review creation. JSON: `{ "orderId": "...", "rating": 5, "comment": "optional" }`. Only the customer who owns a completed, single-farmer order may submit a review; ratings are whole numbers from 1 to 5 and comments are limited to 1,000 characters.
+- `GET /reviews/mine` — authenticated customer review history, used to prevent duplicate review prompts in the interface.
+- `GET /reviews/farmer/:farmerId` — public summary and latest 30 reviews for an active, verified farmer. Reviewer names, ratings and comments are shown; private account details are not exposed.
+- A unique database index enforces one review per order/customer. The API rejects pending, cancelled, incomplete, or other customers' orders.
+
 ## Orders (initial single-listing checkout)
 - `POST /orders` — customer-only order creation. JSON: `{ "productId": "...", "quantity": 5, "fulfillmentMethod": "farm_pickup|delivery", "paymentMethod": "farm_pickup|cash_on_delivery", "pickupNote": "optional" }`. One product per order; stock is decremented within a MongoDB transaction.
 - `GET /orders/mine` — authenticated customer's latest 50 orders.
