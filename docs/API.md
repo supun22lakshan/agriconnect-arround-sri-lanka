@@ -84,3 +84,12 @@ Crop image analysis is advisory only. Disease predictions and treatment guidance
 - `PATCH /orders/:id/status` — customer may cancel pending orders; the owning farmer may confirm, mark ready/in transit, or cancel pending/confirmed orders. Cancellation restores stock transactionally.
 - Payment is recorded as pending. PayHere is not enabled and no payment is captured. Farm pickup uses payment at pickup; delivery uses cash on delivery.
 - MongoDB must support transactions (for example, an Atlas replica set). Multi-item carts, delivery assignment, refunds and payment gateway integration are not part of this initial order API.
+
+## Live bidding
+- `GET /bids` — public list of scheduled, live and ended auctions. The API advances scheduled auctions when their start time arrives and marks expired auctions ended. Returns current price, minimum increment, bid count/history amounts, farmer and product summary, and highest bidder's display name.
+- `GET /bids/mine` — verified farmer's own auction list.
+- `POST /bids` — verified farmer-only auction creation. JSON: `{ "productId": "...", "title": "Harvest lot", "startingPrice": 100, "minimumIncrement": 10, "startsAt": "ISO date", "endsAt": "ISO date" }`. Product must belong to the farmer, be available/in stock, and remain fresh beyond the auction end. Auctions may run for at most 14 days.
+- `POST /bids/:id/bids` — customer-only bid. JSON: `{ "amount": 120 }`. The server checks auction state, self-bidding, current product availability and minimum increment; a conditional atomic update prevents two bids from both winning against the same current price.
+- `PATCH /bids/:id/cancel` — owning farmer may cancel a scheduled/live auction only while it has no bids.
+- Bid history exposes amounts and timestamps, not bidder account identifiers. Only the highest bidder's display name is returned.
+- Auction bids are recorded offers only. This version does not reserve product stock, automatically select/contract a winner, create an order, collect payment or guarantee delivery. A completed sale must be agreed and processed separately using the order workflow. Farmers should not list the same produce in an auction and regular sale if they cannot fulfil both.
