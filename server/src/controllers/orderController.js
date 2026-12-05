@@ -96,6 +96,62 @@ export const listFarmerOrders = asyncHandler(async (req, res) => {
   res.json({ success: true, orders });
 });
 
+export const getFarmerSalesSummary = asyncHandler(async (req, res) => {
+  const farmerId = new mongoose.Types.ObjectId(req.user._id);
+  const perOrder = await Order.aggregate([
+    { $match: { "items.farmer": farmerId } },
+    { $unwind: "$items" },
+    { $match: { "items.farmer": farmerId } },
+    { $group: {
+      _id: "$_id",
+      status: { $first: "$status" },
+      paymentStatus: { $first: "$paymentStatus" },
+      createdAt: { $first: "$createdAt" },
+      value: { $sum: { $multiply: ["$items.quantity", "$items.unitPrice"] } },
+    } },
+  ]);
+
+  const summary = perOrder.reduce((result, order) => {
+    result.totalOrders += 1;
+    if (["pending", "confirmed", "ready_for_pickup", "in_transit"].includes(order.status)) result.activeOrders += 1;
+    if (order.status === "completed") {
+      result.completedOrders += 1;
+      result.completedOrderValue += order.value;
+    }
+    if (order.status === "cancelled") result.cancelledOrders += 1;
+    else result.orderValue += order.value;
+    if (order.paymentStatus === "paid" && order.status !== "cancelled") result.paidRevenue += order.value;
+    if (order.paymentStatus === "pending" && order.status !== "cancelled") result.pendingPaymentValue += order.value;
+    return result;
+  }, {
+    totalOrders: 0, activeOrders: 0, completedOrders: 0, cancelledOrders: 0,
+    orderValue: 0, completedOrderValue: 0, paidRevenue: 0, pendingPaymentValue: 0,
+  });
+
+  const start = new Date();
+  start.setDate(1);
+  start.setMonth(start.getMonth() - 5);
+  start.setHours(0, 0, 0, 0);
+  const monthly = await Order.aggregate([
+    { $match: { "items.farmer": farmerId, status: "completed", createdAt: { $gte: start } } },
+    { $unwind: "$items" },
+    { $match: { "items.farmer": farmerId } },
+    { $group: {
+      _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } },
+      value: { $sum: { $multiply: ["$items.quantity", "$items.unitPrice"] } },
+      orders: { $addToSet: "$_id" },
+    } },
+    { $project: { _id: 0, month: "$_id", value: 1, orders: { $size: "$orders" } } },
+    { $sort: { month: 1 } },
+  ]);
+
+  const rounded = Object.fromEntries(
+    ["orderValue", "completedOrderValue", "paidRevenue", "pendingPaymentValue"]
+      .map((key) => [key, Number(summary[key].toFixed(2))]),
+  );
+  res.json({ success: true, summary: { ...summary, ...rounded }, monthly });
+});
+
 export const updateOrderStatus = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid order identifier." });
   const { status } = req.body || {};
