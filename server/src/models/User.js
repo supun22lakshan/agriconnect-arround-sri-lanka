@@ -21,6 +21,9 @@ const userSchema = new mongoose.Schema({
   nicFormatValidatedAt: { type: Date, default: null },
   farm: { type: farmSchema, default: undefined },
   farmerVerification: { type: String, enum: ["pending", "verified", "rejected"], default: "pending" },
+  farmerVerificationNote: { type: String, trim: true, maxlength: 500, default: "" },
+  farmerVerifiedAt: { type: Date, default: null },
+  farmerVerifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   isActive: { type: Boolean, default: true },
   preferredLanguage: { type: String, enum: ["en", "si", "ta"], default: "en" },
 }, { timestamps: true });
