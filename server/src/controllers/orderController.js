@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { Order, Product, User } from "../models/index.js";
 import { notifyUser } from "../utils/notifyUser.js";
+import { notifySavedProductWatchers } from "../utils/notifySavedProductWatchers.js";
 
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
@@ -168,6 +169,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
     : isCustomer ? { pending: ["cancelled"], ready_for_pickup: ["completed"], in_transit: ["completed"] } : {};
   if (!allowed[order.status]?.includes(status)) return res.status(403).json({ success: false, message: "This account cannot make that order status change." });
 
+  let productReturnedToStock = false;
   if (status === "cancelled") {
     const session = await mongoose.startSession();
     try {
@@ -178,16 +180,19 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
           error.status = 409;
           throw error;
         }
+        const productBeforeRestore = await Product.findById(current.items[0].product).session(session);
         await Product.updateOne(
           { _id: current.items[0].product },
           { $inc: { stockQuantity: current.items[0].quantity } },
           { session },
         );
+        const canRestoreListing = productBeforeRestore?.status === "sold_out" && productBeforeRestore.freshnessDate > new Date();
         await Product.updateOne(
           { _id: current.items[0].product, status: "sold_out", freshnessDate: { $gt: new Date() } },
           { $set: { status: "available" } },
           { session },
         );
+        productReturnedToStock = canRestoreListing;
         current.status = "cancelled";
         current.statusHistory.push({ status: "cancelled", actorRole: req.user.role, note: "Order cancelled" });
         await current.save({ session });
@@ -202,6 +207,10 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
       { new: true, runValidators: true },
     );
     if (!updated) return res.status(409).json({ success: false, message: "Order status changed. Refresh and try again." });
+  }
+  if (productReturnedToStock) {
+    const restoredProduct = await Product.findById(order.items[0].product).lean();
+    if (restoredProduct?.status === "available" && restoredProduct.stockQuantity > 0) await notifySavedProductWatchers(restoredProduct, "back_in_stock");
   }
   await notifyUser(isFarmer ? order.customer : order.items[0].farmer, { type: "order", title: "Order status updated", message: "Your order status changed to " + status.replaceAll("_", " ") + ".", link: "/orders" });
   res.json({ success: true, order: await Order.findById(order._id).select(orderFields).lean() });
