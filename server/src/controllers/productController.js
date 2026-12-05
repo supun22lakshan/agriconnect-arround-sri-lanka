@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { Product, Review, User } from "../models/index.js";
 import { uploadImageBuffer, deleteImage } from "../services/cloudinaryService.js";
+import { notifySavedProductWatchers } from "../utils/notifySavedProductWatchers.js";
 
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 // Search filters use escaped literal text so query input cannot inject regex operators.
@@ -123,6 +124,8 @@ export const updateProduct = asyncHandler(async (req, res) => {
     return res.status(409).json({ success: false, message: "Only active, unexpired listings can be edited." });
   }
 
+  const previousPrices = { retailPrice: product.retailPrice, wholesalePrice: product.wholesalePrice };
+  const previousStock = product.stockQuantity;
   const updates = { ...req.validatedProduct };
   if (req.files?.length) {
     const added = [];
@@ -136,6 +139,12 @@ export const updateProduct = asyncHandler(async (req, res) => {
   }
   Object.assign(product, updates);
   await product.save();
+  if (product.retailPrice < previousPrices.retailPrice || product.wholesalePrice < previousPrices.wholesalePrice) {
+    await notifySavedProductWatchers(product, "price_drop");
+  }
+  if (previousStock <= 0 && product.stockQuantity > 0 && product.status === "available") {
+    await notifySavedProductWatchers(product, "back_in_stock");
+  }
   res.json({ success: true, product });
 });
 
