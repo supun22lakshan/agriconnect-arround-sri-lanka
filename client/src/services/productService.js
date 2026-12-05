@@ -32,3 +32,10 @@ export function updateProduct(id, formData) {
 export function hideProduct(id) {
   return apiRequest(`/products/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
+
+export function updateProductInventory(id, payload) {
+  return apiRequest(`/products/${encodeURIComponent(id)}/inventory`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
