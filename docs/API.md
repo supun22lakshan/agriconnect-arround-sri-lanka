@@ -21,7 +21,8 @@ Registration accepts `role=farmer` with farm name, district and province, or `ro
 - `GET /products/mine` — farmer-only paginated listing inventory, including hidden and expired listings; optional `page`, `limit`, `status` filters and summary counts.
 - `GET /products/:id` — retrieve one available product.
 - `POST /products` — farmer-only listing creation. Multipart form fields plus one or more `images` files (JPG, PNG or WebP; max 5 files, 5 MB each). Farmer profile must be verified.
-- `PATCH /products/:id` — owner-only update of an active, unexpired listing; optional additional `images`.
+- `PATCH /products/:id` — owner-only update of listing details and optional additional `images`; stock quantity is intentionally excluded so stock changes always use the audited inventory endpoint.
+- `PATCH /products/:id/inventory` — owner-only stock adjustment. JSON body: `{ "stockQuantity": 25, "lowStockThreshold": 5, "reason": "restock", "note": "New harvest" }`. `stockQuantity` and threshold must be whole non-negative numbers; reason is `restock|correction|damaged|other`; note is optional and max 200 characters. Updates are conditional on the previously read stock quantity to prevent stale concurrent adjustments. Changes record previous/new quantities, delta, reason, note and timestamp. The latest 50 stock movements are retained per product. Setting stock to zero marks an unexpired available listing sold out; adding stock to an unexpired sold-out listing makes it available again. Hidden/draft listings are not automatically published. `GET /products/mine` includes each listing’s `lowStockThreshold` and `inventoryHistory`, plus a `summary.lowStock` count. Low stock means quantity is at or below the configured threshold (default 5).
 - `DELETE /products/:id` — owner-only soft-hide of an active listing.
 
 All protected endpoints use the HttpOnly access cookie. Browser requests must include credentials. Product expiry and availability are checked on the server; expired or out-of-stock products are excluded from public browsing.
@@ -118,3 +119,9 @@ Crop image analysis is advisory only. Disease predictions and treatment guidance
 - Price alerts are created when a farmer lowers either retail or wholesale price on an active listing. The notification includes the updated retail and wholesale prices.
 - Back-in-stock alerts are created when an order cancellation restores a previously sold-out, unexpired listing to available stock. Only customers who saved the product and enabled stock alerts are notified.
 - Alert notifications are stored in the existing in-app notification inbox and refresh through its polling cycle; they are not browser push, email or SMS messages.
+
+## Farmer inventory management
+- Farmers manage stock quantity and low-stock threshold from the Farmer Dashboard. A listing is flagged low-stock when quantity is less than or equal to its threshold; the default threshold is 5 units and can be changed per product.
+- Stock adjustments require a reason and optionally accept a short note. The server retains the latest 50 stock movements per product for review.
+- Inventory adjustments are separate from listing-detail edits. This prevents stock changes from bypassing movement history.
+- Restocking a previously sold-out, unexpired listing makes it available again and triggers the existing saved-product stock alert for customers who enabled it. Expired, hidden or draft listings are not automatically republished.
