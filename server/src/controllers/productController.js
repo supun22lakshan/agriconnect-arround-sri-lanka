@@ -2,9 +2,9 @@ import mongoose from "mongoose";
 import { Product, Review, User } from "../models/index.js";
 import { uploadImageBuffer, deleteImage } from "../services/cloudinaryService.js";
 
-const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+const regexSpecialCharacters = new Set(["\\", "^", "$", ".", "*", "+", "?", "(", ")", "[", "]", "{", "}", "|"]);
 const regexSpecialCharacters = new Set(["\\\\", "^", "$", ".", "*", "+", "?", "(", ")", "[", "]", "{", "}", "|"]);
-
+  return [...value].map((character) => regexSpecialCharacters.has(character) ? "\\" + character : character).join("");
 function escapeRegex(value) {
   return [...value].map((character) => regexSpecialCharacters.has(character) ? "\\\\" + character : character).join("");
 }
