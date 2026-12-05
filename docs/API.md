@@ -60,3 +60,12 @@ Only locations verified by an administrator should be entered. Do not publish gu
 - Run locally from `ml-service`: `python -m venv .venv`, install `requirements.txt`, then `uvicorn app.main:app --reload --port 8001`.
 
 Crop image analysis is advisory only. Disease predictions and treatment guidance must not be enabled until model performance is evaluated for supported crops and local conditions.
+
+
+## Crop Doctor model
+- Model: [amritrajbhagat31/plant-disease-vit](https://huggingface.co/amritrajbhagat31/plant-disease-vit), Vision Transformer (ViT-B/16), 38 classes across 14 crops, MIT license.
+- The model card reports 99.1% top-1 on PlantVillage and 69.1% top-1 / 97.0% top-5 on a 236-image PlantDoc field test with test-time augmentation. These are the model author's reported benchmark results, not AgriConnect's own evaluation.
+- The ML service downloads the ONNX artifact from the model repository on first load and uses CPU inference. Configure `MODEL_REPO_ID`, `MODEL_FILENAME`, and `MODEL_LABELS_PATH`.
+- `MODEL_LABELS_CONFIRMED` defaults to `false`. Keep it false until the operator verifies that the label order in `ml-service/app/labels.json` exactly matches the model's output order. The 38-class list is a candidate PlantVillage label map, not independent proof of the artifact's class ordering.
+- The model's scores are not calibrated probabilities. The service reports them as model scores, includes alternative classes, and flags lower-scoring outputs for review.
+- This model is not validated for Sri Lankan farms, all local cultivars, or all crop diseases. Do not use it alone to choose crop treatments or pesticides. Obtain confirmation from a qualified agricultural extension officer.
