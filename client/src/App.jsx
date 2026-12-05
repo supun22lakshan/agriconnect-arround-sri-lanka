@@ -7,6 +7,7 @@ import AddProductForm from "./components/AddProductForm.jsx";
 import AdminDashboard from "./components/AdminDashboard.jsx";
 import NewsFeed from "./components/NewsFeed.jsx";
 import DistributionCenterMap from "./components/DistributionCenterMap.jsx";
+import CropDoctor from "./components/CropDoctor.jsx";
 import { fetchCurrentUser, logoutAccount } from "./services/authService.js";
 import { fetchProducts } from "./services/productService.js";
 
@@ -153,6 +154,7 @@ export default function App() {
         }
       </section>
 
+      <CropDoctor />
       <DistributionCenterMap />
       <NewsFeed />
       <footer className="border-t border-green-100 bg-white px-5 py-8 text-center text-sm text-slate-500">AgriConnect Around Sri Lanka · Connecting farmers and buyers</footer>
