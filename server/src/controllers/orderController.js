@@ -106,7 +106,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
   const isFarmer = order.items.length === 1 && String(order.items[0].farmer) === String(req.user._id);
   const allowed = isFarmer
     ? { pending: ["confirmed", "cancelled"], confirmed: ["ready_for_pickup", "in_transit", "cancelled"] }
-    : isCustomer ? { pending: ["cancelled"], completed: [] } : {};
+    : isCustomer ? { pending: ["cancelled"], ready_for_pickup: ["completed"], in_transit: ["completed"] } : {};
   if (!allowed[order.status]?.includes(status)) return res.status(403).json({ success: false, message: "This account cannot make that order status change." });
 
   if (status === "cancelled") {
@@ -119,7 +119,16 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
           error.status = 409;
           throw error;
         }
-        await Product.updateOne({ _id: current.items[0].product }, { $inc: { stockQuantity: current.items[0].quantity }, $set: { status: "available" } }, { session });
+        await Product.updateOne(
+          { _id: current.items[0].product },
+          { $inc: { stockQuantity: current.items[0].quantity } },
+          { session },
+        );
+        await Product.updateOne(
+          { _id: current.items[0].product, status: "sold_out", freshnessDate: { $gt: new Date() } },
+          { $set: { status: "available" } },
+          { session },
+        );
         current.status = "cancelled";
         await current.save({ session });
       });
