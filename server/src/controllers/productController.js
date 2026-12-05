@@ -1,0 +1,106 @@
+import mongoose from "mongoose";
+import { Product, User } from "../models/index.js";
+import { uploadImageBuffer, deleteImage } from "../services/cloudinaryService.js";
+
+const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+
+function isFresh(product) {
+  return product.freshnessDate && product.freshnessDate.getTime() > Date.now() && product.status === "available" && product.stockQuantity > 0;
+}
+
+export const listProducts = asyncHandler(async (req, res) => {
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(40, Math.max(1, Number.parseInt(req.query.limit, 10) || 12));
+  const filter = {
+    status: "available",
+    stockQuantity: { $gt: 0 },
+    freshnessDate: { $gt: new Date() },
+  };
+
+  if (req.query.category) filter.category = String(req.query.category).trim();
+  if (req.query.district) filter.district = String(req.query.district).trim();
+  if (req.query.farmer && mongoose.isValidObjectId(req.query.farmer)) filter.farmer = req.query.farmer;
+
+  const customerType = req.query.customerType === "wholesale" ? "wholesale" : "retail";
+  const priceField = customerType === "wholesale" ? "wholesalePrice" : "retailPrice";
+  if (req.query.minPrice !== undefined || req.query.maxPrice !== undefined) {
+    filter[priceField] = {};
+    if (req.query.minPrice !== undefined) filter[priceField].$gte = Math.max(0, Number(req.query.minPrice));
+    if (req.query.maxPrice !== undefined) filter[priceField].$lte = Math.max(0, Number(req.query.maxPrice));
+  }
+
+  const sort = req.query.sort === "price_asc" ? { [priceField]: 1 } :
+    req.query.sort === "price_desc" ? { [priceField]: -1 } : { createdAt: -1 };
+
+  const [products, total] = await Promise.all([
+    Product.find(filter).populate("farmer", "name farm.name farm.district farmerVerification").sort(sort).skip((page - 1) * limit).limit(limit).lean(),
+    Product.countDocuments(filter),
+  ]);
+
+  const visible = products.filter((product) => product.farmer?.farmerVerification === "verified");
+  res.json({ success: true, products: visible, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+});
+
+export const getProduct = asyncHandler(async (req, res) => {
+  const product = await Product.findById(req.params.id).populate("farmer", "name farm.name farm.district farmerVerification");
+  if (!product || !isFresh(product) || product.farmer?.farmerVerification !== "verified") {
+    return res.status(404).json({ success: false, message: "This product is unavailable." });
+  }
+  res.json({ success: true, product });
+});
+
+export const createProduct = asyncHandler(async (req, res) => {
+  const farmer = await User.findById(req.user._id).select("farmerVerification role");
+  if (!farmer || farmer.role !== "farmer" || farmer.farmerVerification !== "verified") {
+    return res.status(403).json({ success: false, message: "Your farmer profile must be verified before publishing products." });
+  }
+  if (!req.files?.length) {
+    return res.status(400).json({ success: false, message: "At least one product photo is required." });
+  }
+
+  const uploaded = [];
+  try {
+    for (const file of req.files) uploaded.push(await uploadImageBuffer(file.buffer));
+    const product = await Product.create({
+      ...req.validatedProduct,
+      farmer: req.user._id,
+      images: uploaded,
+    });
+    return res.status(201).json({ success: true, product });
+  } catch (error) {
+    await Promise.allSettled(uploaded.map((image) => deleteImage(image.publicId)));
+    throw error;
+  }
+});
+
+export const updateProduct = asyncHandler(async (req, res) => {
+  const product = await Product.findOne({ _id: req.params.id, farmer: req.user._id });
+  if (!product) return res.status(404).json({ success: false, message: "Product not found." });
+  if (product.status !== "available" || product.freshnessDate <= new Date()) {
+    return res.status(409).json({ success: false, message: "Only active, unexpired listings can be edited." });
+  }
+
+  const updates = { ...req.validatedProduct };
+  if (req.files?.length) {
+    const added = [];
+    try {
+      for (const file of req.files) added.push(await uploadImageBuffer(file.buffer));
+      updates.images = [...product.images, ...added];
+    } catch (error) {
+      await Promise.allSettled(added.map((image) => deleteImage(image.publicId)));
+      throw error;
+    }
+  }
+  Object.assign(product, updates);
+  await product.save();
+  res.json({ success: true, product });
+});
+
+export const hideProduct = asyncHandler(async (req, res) => {
+  const product = await Product.findOne({ _id: req.params.id, farmer: req.user._id });
+  if (!product) return res.status(404).json({ success: false, message: "Product not found." });
+  if (product.status !== "available") return res.status(409).json({ success: false, message: "This listing is not active." });
+  product.status = "hidden";
+  await product.save();
+  res.json({ success: true, message: "Product listing hidden." });
+});
