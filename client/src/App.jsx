@@ -4,6 +4,7 @@ import { Languages, Leaf, Search, Sprout, MapPin, ShoppingBasket, RefreshCw, Use
 import AuthPanel from "./components/AuthPanel.jsx";
 import FarmerDashboard from "./components/FarmerDashboard.jsx";
 import AddProductForm from "./components/AddProductForm.jsx";
+import AdminDashboard from "./components/AdminDashboard.jsx";
 import { fetchCurrentUser, logoutAccount } from "./services/authService.js";
 import { fetchProducts } from "./services/productService.js";
 
@@ -94,6 +95,7 @@ export default function App() {
         </label>
         <nav className="flex flex-wrap items-center gap-2 text-sm">
           <button type="button" onClick={() => setView("marketplace")} className="rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50">Marketplace</button>
+          {user?.role === "admin" && <button type="button" onClick={() => setView("admin")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><LayoutDashboard size={15}/> Admin</button>}
           {user?.role === "farmer" && <>
             <button type="button" onClick={() => setView("dashboard")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><LayoutDashboard size={15}/> Dashboard</button>
             {user.farmerVerification === "verified" && <button type="button" onClick={() => setView("add")} className="inline-flex items-center gap-1 rounded-lg bg-green-700 px-3 py-2 font-semibold text-white hover:bg-green-800"><PlusCircle size={15}/> Add produce</button>}
