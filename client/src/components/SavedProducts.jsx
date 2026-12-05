@@ -13,7 +13,7 @@ export default function SavedProducts({ onBack, onBrowse }) {
     setError("");
     try {
       const result = await fetchSavedProducts();
-      setItems(result.items || []);
+      setItems((result.items || []).filter((entry) => entry.product));
     } catch (requestError) {
       setError(requestError.message || "Could not load saved produce.");
     } finally {
@@ -63,7 +63,7 @@ export default function SavedProducts({ onBack, onBrowse }) {
                 <p className="mt-3 text-xl font-extrabold text-green-800">Rs. {Number(product.retailPrice).toLocaleString("en-LK")} <span className="text-sm font-medium text-slate-500">/ {product.unit}</span></p>
                 <p className={`mt-3 text-sm font-semibold ${available ? "text-green-700" : "text-amber-700"}`}>{available ? "Currently available" : "No longer available — saved for reference"}</p>
                 <div className="mt-5 flex gap-2">
-                  <button type="button" onClick={onBrowse} className="flex-1 rounded-lg bg-green-700 px-3 py-2.5 text-sm font-bold text-white hover:bg-green-800">View marketplace</button>
+                  <button type="button" onClick={onBrowse} className="flex-1 rounded-lg bg-green-700 px-3 py-2.5 text-sm font-bold text-white hover:bg-green-800">Browse marketplace</button>
                   <button type="button" onClick={() => handleRemove(product._id)} disabled={removingId === product._id} aria-label={`Remove ${product.title} from saved produce`} className="inline-flex items-center justify-center rounded-lg border border-rose-200 px-3 text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 size={17}/></button>
                 </div>
               </div>
