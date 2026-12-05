@@ -4,7 +4,17 @@ A full-stack agricultural marketplace and farmer-support platform connecting Sri
 
 ## Project status
 
-The initial monorepo foundation is in place on **`feature/agriconnect-full-stack`**. The `main` branch is intentionally kept unchanged while development and verification take place.
+The first development milestone is implemented on **`feature/agriconnect-full-stack`**. The `main` branch is intentionally kept unchanged while development and verification take place.
+
+### Implemented so far
+
+- Email/password registration and login for farmer and buyer roles, using HttpOnly access cookies.
+- Farmer registration with farm name, district and province; new farmer accounts start in pending verification.
+- Customer registration with buyer type and Sri Lankan NIC format validation (format only, not identity verification).
+- Public marketplace browsing with district/category/buyer-type filters and retail/wholesale prices.
+- Verified-farmer-only product publishing with required image uploads, freshness and stock validation.
+- Farmer inventory dashboard with listing counts and the ability to hide active listings.
+- Frontend production build verified by GitHub Actions; backend syntax workflow is being introduced.
 
 ## Architecture
 
