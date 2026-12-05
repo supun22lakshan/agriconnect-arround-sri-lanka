@@ -50,3 +50,13 @@ Notices must link to a trustworthy source. The platform stores the source attrib
 - `DELETE /centers/:id` — administrator-only archive (soft disable); archived locations are hidden from public results.
 
 Only locations verified by an administrator should be entered. Do not publish guessed coordinates, unconfirmed phone numbers, opening hours or fertilizer stock. Stock notices should be checked and updated regularly.
+
+
+## Crop Doctor ML service
+- `GET http://localhost:8001/health` — service health and model readiness.
+- `POST http://localhost:8001/api/v1/crop-diagnosis` — multipart image field `file`; accepts JPG, PNG or WebP, max 8 MB by default.
+- The service validates image type, size and dimensions. It returns HTTP 503 until a licensed, evaluated crop-disease model and inference adapter are installed. It never returns placeholder predictions.
+- Configure the frontend with `VITE_ML_API_URL` and the ML service CORS allowlist with `CLIENT_URL`.
+- Run locally from `ml-service`: `python -m venv .venv`, install `requirements.txt`, then `uvicorn app.main:app --reload --port 8001`.
+
+Crop image analysis is advisory only. Disease predictions and treatment guidance must not be enabled until model performance is evaluated for supported crops and local conditions.
