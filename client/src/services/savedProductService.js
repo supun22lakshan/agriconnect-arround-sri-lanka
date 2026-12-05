@@ -11,3 +11,10 @@ export function saveProduct(id) {
 export function removeSavedProduct(id) {
   return apiRequest(`/saved-products/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
+
+export function updateSavedProductAlerts(id, preferences) {
+  return apiRequest(`/saved-products/${encodeURIComponent(id)}/alerts`, {
+    method: "PATCH",
+    body: JSON.stringify(preferences),
+  });
+}
