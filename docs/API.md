@@ -105,3 +105,9 @@ Crop image analysis is advisory only. Disease predictions and treatment guidance
 - `PATCH /bids/:id/cancel` — owning farmer may cancel a scheduled/live auction only while it has no bids.
 - Bid history exposes amounts and timestamps, not bidder account identifiers. Only the highest bidder's display name is returned.
 - Auction quantity is not reserved during bidding. After the auction ends, the owning farmer must confirm the highest bidder. The confirmed winner can create one order at the final per-unit bid price; stock is validated and decremented transactionally at checkout. Payment is still pending and must be collected through farm pickup or cash on delivery. Auctions do not guarantee delivery or collect online payment. Farmers should avoid listing the same stock for simultaneous auction and ordinary sale.
+
+## Customer saved produce (wishlist)
+- `GET /saved-products` — customer-only saved list, newest first; includes current listing availability so expired, hidden, sold-out or unverified-farmer listings remain identifiable as unavailable.
+- `POST /saved-products/:productId` — customer-only save action. Only active, in-stock, unexpired listings from verified active farmers can be newly saved. Repeating the same save is idempotent.
+- `DELETE /saved-products/:productId` — customer-only remove action; only the signed-in customer's saved record is affected.
+- A unique customer/product index prevents duplicate saves. Farmers and administrators cannot use customer wishlist endpoints, and customers cannot save their own listings.
