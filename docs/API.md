@@ -14,7 +14,7 @@ Base URL: `/api`
 Registration accepts `role=farmer` with farm name, district and province, or `role=customer` with customer type and NIC format. New farmer accounts start as `pending` and cannot publish products until an administrator verifies them. NIC format validation does not establish identity.
 
 ## Marketplace products
-- `GET /products` — list available, in-stock, unexpired products from verified farmers.
+- `GET /products` — list available, in-stock, unexpired products from verified farmers, including each farmer’s average verified-order rating and review count.
   - Query: `page`, `limit`, `category`, `district`, `farmer`, `customerType=retail|wholesale`, `minPrice`, `maxPrice`, `sort=newest|price_asc|price_desc`.
 - `GET /products/mine` — farmer-only paginated listing inventory, including hidden and expired listings; optional `page`, `limit`, `status` filters and summary counts.
 - `GET /products/:id` — retrieve one available product.
