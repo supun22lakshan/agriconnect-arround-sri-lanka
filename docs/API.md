@@ -23,3 +23,10 @@ Registration accepts `role=farmer` with farm name, district and province, or `ro
 - `DELETE /products/:id` — owner-only soft-hide of an active listing.
 
 All protected endpoints use the HttpOnly access cookie. Browser requests must include credentials. Product expiry and availability are checked on the server; expired or out-of-stock products are excluded from public browsing.
+
+## Administrator and farmer verification
+- `GET /admin/overview` — administrator-only platform summary counts.
+- `GET /admin/farmers?status=pending|verified|rejected|all&page=1&limit=20` — administrator-only paginated farmer review queue.
+- `PATCH /admin/farmers/:id/verification` — administrator-only decision; JSON body `{ "status": "verified" | "rejected", "note": "optional review note" }`.
+
+Public registration never accepts the admin role. Bootstrap the first administrator from the server directory with `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (minimum 14 characters) and `MONGODB_URI` set in the environment, then run `npm run admin:create`. The script refuses to promote an existing non-admin account and does not overwrite an existing admin.
