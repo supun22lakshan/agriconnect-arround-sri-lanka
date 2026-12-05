@@ -11,6 +11,7 @@ import CropDoctor from "./components/CropDoctor.jsx";
 import { fetchCurrentUser, logoutAccount } from "./services/authService.js";
 import { fetchProducts } from "./services/productService.js";
 import CustomerOrders from "./components/CustomerOrders.jsx";
+import LiveBidding from "./components/LiveBidding.jsx";
 
 const languages = [
   { code: "en", label: "English" },
@@ -105,6 +106,7 @@ export default function App() {
         </label>
         <nav className="flex flex-wrap items-center gap-2 text-sm">
           <button type="button" onClick={() => setView("marketplace")} className="rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50">Marketplace</button>
+          <a href="#live-bidding" className="rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50">Live bidding</a>
           {user?.role === "customer" && <button type="button" onClick={() => setView("orders")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><ShoppingBasket size={15}/> My orders</button>}
           {user?.role === "admin" && <button type="button" onClick={() => setView("admin")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><LayoutDashboard size={15}/> Admin</button>}
           {user?.role === "farmer" && <>
@@ -164,6 +166,7 @@ export default function App() {
         }
       </section>
 
+      <LiveBidding user={user} />
       <CropDoctor />
       <DistributionCenterMap />
       <NewsFeed />
