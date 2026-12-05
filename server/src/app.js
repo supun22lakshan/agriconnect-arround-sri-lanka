@@ -1,0 +1,26 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
+import morgan from "morgan";
+import rateLimit from "express-rate-limit";
+
+const app = express();
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173").split(",").map((value) => value.trim());
+
+app.use(helmet());
+app.use(cors({ origin: allowedOrigins, credentials: true }));
+app.use(express.json({ limit: "1mb" }));
+app.use(cookieParser());
+app.use(morgan("dev"));
+app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 }));
+
+app.get("/api/health", (_req, res) => res.status(200).json({ success: true, service: "AgriConnect API" }));
+
+app.use((_req, res) => res.status(404).json({ success: false, message: "Route not found." }));
+app.use((error, _req, res, _next) => {
+  console.error(error);
+  res.status(error.status || 500).json({ success: false, message: error.status ? error.message : "Internal server error." });
+});
+
+export default app;
