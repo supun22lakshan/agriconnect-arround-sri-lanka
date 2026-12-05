@@ -111,7 +111,6 @@ export default function FarmerDashboard() {
           {orderNotice && <p role="status" className="mx-5 mt-4 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">{orderNotice}</p>}
           {ordersLoading ? <p className="p-8 text-center text-slate-500">Loading incoming orders…</p> : orders.length === 0 ? <div className="p-10 text-center"><PackageCheck className="mx-auto text-green-600" size={32}/><p className="mt-3 font-semibold text-green-950">No incoming orders yet</p><p className="mt-1 text-sm text-slate-500">New customer orders for your produce will appear here.</p></div> : <div className="divide-y divide-slate-100">
             {orders.map(order => {
-              const item = order.items?.find(entry => entry.farmer && String(entry.farmer._id || entry.farmer) === String(order.items?.[0]?.farmer?._id || order.items?.[0]?.farmer));
               const statusText = ({pending:"Awaiting confirmation",confirmed:"Confirmed",ready_for_pickup:"Ready for pickup",in_transit:"In transit",completed:"Completed",cancelled:"Cancelled"})[order.status] || order.status;
               const busy = busyOrderId === order._id;
               return <article key={order._id} className="p-5">
