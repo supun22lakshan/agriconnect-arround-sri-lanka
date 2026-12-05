@@ -19,7 +19,7 @@ export default function AdminDashboard() {
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true); setError(""); setMessage("");
+    setLoading(true); setError("");
     try {
       const [summary, queue] = await Promise.all([fetchAdminOverview(), fetchAdminFarmers(status)]);
       setOverview(summary.overview || {});
