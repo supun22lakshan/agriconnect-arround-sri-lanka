@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ClipboardList, LoaderCircle, PackageCheck, RefreshCw, ShoppingBag } from "lucide-react";
 import { createOrder, fetchMyOrders, updateOrderStatus } from "../services/orderService.js";
+import { createReview, fetchMyReviews } from "../services/reviewService.js";
 
 const statusLabels = {
   pending: "Pending", confirmed: "Confirmed", ready_for_pickup: "Ready for pickup",
@@ -21,6 +22,9 @@ export default function CustomerOrders({ user, product, onBack, onOrderPlaced })
   const [busyOrder, setBusyOrder] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [reviewedOrders, setReviewedOrders] = useState([]);
+  const [reviewDrafts, setReviewDrafts] = useState({});
+  const [reviewBusy, setReviewBusy] = useState("");
 
   const wholesale = user?.customerType === "wholesale";
   const unitPrice = Number(wholesale ? product?.wholesalePrice : product?.retailPrice);
@@ -30,8 +34,9 @@ export default function CustomerOrders({ user, product, onBack, onOrderPlaced })
   const loadOrders = useCallback(async () => {
     setLoadingOrders(true);
     try {
-      const result = await fetchMyOrders();
+      const [result, reviewResult] = await Promise.all([fetchMyOrders(), fetchMyReviews()]);
       setOrders(result.orders || []);
+      setReviewedOrders((reviewResult.reviews || []).map((review) => String(review.order)));
     } catch (requestError) {
       setError(requestError.message || "Could not load your orders.");
     } finally {
@@ -66,6 +71,23 @@ export default function CustomerOrders({ user, product, onBack, onOrderPlaced })
       setError(requestError.message || "Could not place this order.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function submitReview(event, orderId) {
+    event.preventDefault();
+    const draft = reviewDrafts[orderId] || { rating: 5, comment: "" };
+    setError("");
+    setNotice("");
+    setReviewBusy(orderId);
+    try {
+      await createReview({ orderId, rating: Number(draft.rating), comment: draft.comment || "" });
+      setReviewedOrders((current) => [...current, String(orderId)]);
+      setNotice("Thank you. Your verified-order review has been submitted.");
+    } catch (requestError) {
+      setError(requestError.message || "Could not submit your review.");
+    } finally {
+      setReviewBusy("");
     }
   }
 
@@ -119,6 +141,17 @@ export default function CustomerOrders({ user, product, onBack, onOrderPlaced })
           {loadingOrders ? <p className="p-8 text-center text-slate-500">Loading orders…</p> : orders.length === 0 ? <div className="p-10 text-center"><PackageCheck className="mx-auto text-green-600" size={32}/><p className="mt-3 font-semibold text-green-950">No orders yet</p><p className="mt-1 text-sm text-slate-500">Orders you place will appear here.</p></div> : <div className="divide-y divide-slate-100">{orders.map(order => <article key={order._id} className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-bold text-slate-900">{order.items?.map(item=>item.titleSnapshot).join(", ")}</p><p className="mt-1 text-xs text-slate-500">Order {order._id} · {new Date(order.createdAt).toLocaleString()}</p></div><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold capitalize text-amber-800">{statusLabels[order.status] || order.status}</span></div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-600">{order.items?.map(item=>`${item.quantity} ${item.unit}`).join(", ")} · <strong className="text-slate-900">Rs. {money(order.totalAmount)}</strong> · {order.fulfillmentMethod === "delivery" ? "Cash on delivery" : "Farm pickup"}</p><div className="flex gap-2">{order.status === "pending" && <button type="button" disabled={busyOrder===order._id} onClick={()=>changeStatus(order._id,"cancelled")} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-60">{busyOrder===order._id?"Updating…":"Cancel order"}</button>}{["ready_for_pickup","in_transit"].includes(order.status) && <button type="button" disabled={busyOrder===order._id} onClick={()=>changeStatus(order._id,"completed")} className="rounded-lg bg-green-700 px-3 py-2 text-xs font-bold text-white hover:bg-green-800 disabled:opacity-60">{busyOrder===order._id?"Updating…":"Confirm received"}</button>}</div></div>
+            {order.status === "completed" && (reviewedOrders.includes(String(order._id)) ? <p className="mt-4 text-sm font-semibold text-green-700">Review submitted — thank you for your feedback.</p> : <form onSubmit={(event) => submitReview(event, order._id)} className="mt-4 grid gap-3 rounded-xl border border-green-100 bg-green-50/60 p-4 sm:grid-cols-[150px_1fr_auto] sm:items-end">
+              <label className="text-xs font-bold text-slate-600">Your rating
+                <select value={reviewDrafts[order._id]?.rating || 5} onChange={(event) => setReviewDrafts((current) => ({ ...current, [order._id]: { rating: event.target.value, comment: current[order._id]?.comment || "" } }))} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+                  <option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Average</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option>
+                </select>
+              </label>
+              <label className="text-xs font-bold text-slate-600">Comment (optional)
+                <input maxLength={1000} value={reviewDrafts[order._id]?.comment || ""} onChange={(event) => setReviewDrafts((current) => ({ ...current, [order._id]: { rating: current[order._id]?.rating || 5, comment: event.target.value } }))} placeholder="Share a helpful comment about this order" className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"/>
+              </label>
+              <button type="submit" disabled={reviewBusy === order._id} className="rounded-lg bg-green-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-green-800 disabled:opacity-60">{reviewBusy === order._id ? "Submitting…" : "Rate farmer"}</button>
+            </form>)}
           </article>)}</div>}
         </section>
       </div>
