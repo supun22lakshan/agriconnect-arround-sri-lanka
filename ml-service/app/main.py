@@ -1,20 +1,20 @@
 import os
 from io import BytesIO
-from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, UnidentifiedImageError
 
+from app.model import crop_model
+
 MAX_UPLOAD_MB = max(1, min(int(os.getenv("MAX_UPLOAD_MB", "8")), 12))
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
-MODEL_PATH = Path(os.getenv("MODEL_PATH", "./models/crop_disease.onnx"))
 
 app = FastAPI(
     title="AgriConnect Crop Doctor",
-    description="Crop image validation and disease inference API. Advice is informational, not a substitute for local agricultural expertise.",
-    version="0.2.0",
+    description="Assistive crop-image classification. Outputs are not confirmed diagnoses.",
+    version="0.3.0",
 )
 origins = [item.strip() for item in os.getenv("CLIENT_URL", "http://localhost:5173").split(",") if item.strip()]
 app.add_middleware(
@@ -28,10 +28,12 @@ app.add_middleware(
 
 @app.get("/health")
 def health():
+    crop_model.load()
     return {
         "success": True,
         "service": "AgriConnect ML API",
-        "model_ready": MODEL_PATH.is_file(),
+        "model_ready": crop_model.ready,
+        "model_status": "ready" if crop_model.ready else "not_configured",
         "max_upload_mb": MAX_UPLOAD_MB,
     }
 
@@ -57,18 +59,18 @@ async def diagnose_crop(file: UploadFile = File(...)):
                 raise HTTPException(status_code=400, detail="Use a clearer image at least 128 × 128 pixels.")
             if width > 6000 or height > 6000:
                 raise HTTPException(status_code=400, detail="Image dimensions must not exceed 6000 × 6000 pixels.")
+            prediction = crop_model.predict(image.copy())
+    except HTTPException:
+        raise
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
         raise HTTPException(status_code=400, detail="The file is not a valid supported image.")
+    except RuntimeError as error:
+        raise HTTPException(status_code=503, detail=str(error))
+    except Exception:
+        raise HTTPException(status_code=503, detail="Crop model inference failed safely. No diagnosis was generated.")
 
-    if not MODEL_PATH.is_file():
-        raise HTTPException(
-            status_code=503,
-            detail="The crop-disease model is not installed yet. Image validation succeeded, but no diagnosis was generated.",
-        )
-
-    # Inference is deliberately disabled until a verified, licensed model and
-    # its label map are installed and evaluated for the supported crop classes.
-    raise HTTPException(
-        status_code=503,
-        detail="A model file is present, but a validated inference adapter is not configured. No diagnosis was generated.",
-    )
+    return {
+        "success": True,
+        "message": "Model output generated. Please treat it as a preliminary screening result.",
+        **prediction,
+    }
