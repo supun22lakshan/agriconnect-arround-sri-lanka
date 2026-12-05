@@ -12,6 +12,13 @@ on:
       - "ml-service/**"
       - ".github/workflows/ml-service-ci.yml"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ml-service-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
