@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { Product, User } from "../models/index.js";
+import { Product, Review, User } from "../models/index.js";
 import { uploadImageBuffer, deleteImage } from "../services/cloudinaryService.js";
 
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
@@ -46,7 +46,21 @@ export const listProducts = asyncHandler(async (req, res) => {
     Product.find(filter).populate("farmer", "name farm.name farm.district farmerVerification").sort(sort).skip((page - 1) * limit).limit(limit).lean(),
     Product.countDocuments(filter),
   ]);
-  res.json({ success: true, products, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  const farmerIds = Array.from(new Set(products.map((product) => String(product.farmer?._id || "")).filter(Boolean)))
+    .map((id) => new mongoose.Types.ObjectId(id));
+  const ratingRows = farmerIds.length ? await Review.aggregate([
+    { $match: { farmer: { $in: farmerIds } } },
+    { $group: { _id: "$farmer", averageRating: { $avg: "$rating" }, reviewCount: { $sum: 1 } } },
+  ]) : [];
+  const ratingByFarmer = new Map(ratingRows.map((row) => [String(row._id), {
+    averageRating: Number(row.averageRating.toFixed(1)),
+    reviewCount: row.reviewCount,
+  }]));
+  const productsWithRatings = products.map((product) => ({
+    ...product,
+    farmerRating: ratingByFarmer.get(String(product.farmer?._id)) || { averageRating: 0, reviewCount: 0 },
+  }));
+  res.json({ success: true, products: productsWithRatings, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
 });
 
 export const getProduct = asyncHandler(async (req, res) => {
