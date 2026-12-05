@@ -27,6 +27,14 @@ const orderSchema = new mongoose.Schema({
   status: { type: String, enum: ["pending", "confirmed", "ready_for_pickup", "in_transit", "completed", "cancelled"], default: "pending", index: true },
   statusHistory: { type: [orderStatusEventSchema], default: [] },
   pickupNote: { type: String, trim: true, maxlength: 500 },
+  deliveryDetails: {
+    providerName: { type: String, trim: true, maxlength: 100 },
+    contact: { type: String, trim: true, maxlength: 40 },
+    trackingReference: { type: String, trim: true, maxlength: 100 },
+    estimatedDeliveryAt: { type: Date, default: null },
+    note: { type: String, trim: true, maxlength: 300 },
+    updatedAt: { type: Date, default: null },
+  },
   completedAt: { type: Date, default: null },
 }, { timestamps: true });
 
