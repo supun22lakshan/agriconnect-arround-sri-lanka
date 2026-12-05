@@ -7,3 +7,4 @@ export { default as SubsidyNews } from "./SubsidyNews.js";
 export { default as DistributionCenter } from "./DistributionCenter.js";
 export { default as CropAnalytics } from "./CropAnalytics.js";
 export { default as Notification } from "./Notification.js";
+export { default as SavedProduct } from "./SavedProduct.js";
