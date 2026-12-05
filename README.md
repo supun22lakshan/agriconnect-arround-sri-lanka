@@ -48,7 +48,7 @@ The implementation is currently under review in [Pull Request #1](https://github
 - `client/` — React frontend
 - `server/` — Express API and MongoDB models
 - `ml-service/` — crop image analysis service
-- `docs/` — API and development documentation
+- `docs/` — API, deployment and development documentation
 
 ## Local development
 
@@ -93,7 +93,9 @@ Set local environment variables using the example files. Never commit real crede
 
 ## Documentation
 
-See [API documentation](docs/API.md) and the [development roadmap](docs/DEVELOPMENT_ROADMAP.md).
+- [API documentation](docs/API.md)
+- [Deployment and release smoke-test guide](docs/DEPLOYMENT.md)
+- [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
 
 ## Current verification
 
