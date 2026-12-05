@@ -23,7 +23,7 @@ export const listSavedProducts = asyncHandler(async (req, res) => {
       farmer?.farmerVerification === "verified" &&
       farmer?.isActive
     );
-    return { _id: entry._id, savedAt: entry.createdAt, product: product ? { ...product, isAvailable: available } : null };
+    return { _id: entry._id, savedAt: entry.createdAt, alerts: { price: entry.priceAlertEnabled, stock: entry.stockAlertEnabled }, product: product ? { ...product, isAvailable: available } : null };
   });
   res.json({ success: true, items });
 });
@@ -57,4 +57,20 @@ export const removeSavedProduct = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(productId)) return res.status(400).json({ success: false, message: "Invalid product identifier." });
   await SavedProduct.deleteOne({ customer: req.user._id, product: productId });
   res.json({ success: true, saved: false, productId });
+});
+
+export const updateSavedProductAlerts = asyncHandler(async (req, res) => {
+  const { productId } = req.params;
+  const { price, stock } = req.body || {};
+  if (!mongoose.isValidObjectId(productId)) return res.status(400).json({ success: false, message: "Invalid product identifier." });
+  if (typeof price !== "boolean" || typeof stock !== "boolean") {
+    return res.status(400).json({ success: false, message: "Price and stock alert preferences must be boolean values." });
+  }
+  const saved = await SavedProduct.findOneAndUpdate(
+    { customer: req.user._id, product: productId },
+    { $set: { priceAlertEnabled: price, stockAlertEnabled: stock } },
+    { new: true, runValidators: true },
+  ).lean();
+  if (!saved) return res.status(404).json({ success: false, message: "Saved product not found." });
+  res.json({ success: true, alerts: { price: saved.priceAlertEnabled, stock: saved.stockAlertEnabled } });
 });
