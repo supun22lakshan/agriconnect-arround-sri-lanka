@@ -132,6 +132,6 @@ export const checkoutWinningBid = asyncHandler(async (req, res) => {
       orderId = order._id;
     });
   } finally { await session.endSession(); }
-  const order = await Order.findById(orderId).select("customer auctionLot items totalAmount fulfillmentMethod paymentMethod paymentStatus status statusHistory pickupNote createdAt").lean();
+  const order = await Order.findById(orderId).select("customer auctionLot items totalAmount fulfillmentMethod paymentMethod paymentStatus status statusHistory pickupNote deliveryDetails createdAt").lean();
   res.status(201).json({ success: true, order });
 });
