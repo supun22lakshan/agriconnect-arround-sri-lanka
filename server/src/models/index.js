@@ -6,3 +6,4 @@ export { default as Review } from "./Review.js";
 export { default as SubsidyNews } from "./SubsidyNews.js";
 export { default as DistributionCenter } from "./DistributionCenter.js";
 export { default as CropAnalytics } from "./CropAnalytics.js";
+export { default as Notification } from "./Notification.js";
