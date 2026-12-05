@@ -4,6 +4,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
+import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173").split(",").map((value) => value.trim());
@@ -16,6 +17,7 @@ app.use(morgan("dev"));
 app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 }));
 
 app.get("/api/health", (_req, res) => res.status(200).json({ success: true, service: "AgriConnect API" }));
+app.use("/api/auth", authRoutes);
 
 app.use((_req, res) => res.status(404).json({ success: false, message: "Route not found." }));
 app.use((error, _req, res, _next) => {
