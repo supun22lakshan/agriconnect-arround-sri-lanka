@@ -151,11 +151,11 @@ export const updateProduct = asyncHandler(async (req, res) => {
 export const updateProductInventory = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid product identifier." });
   const { stockQuantity, lowStockThreshold, reason = "correction", note = "" } = req.body || {};
-  if (typeof stockQuantity !== "number" || !Number.isSafeInteger(stockQuantity) || stockQuantity < 0 || stockQuantity > 1000000000) {
-    return res.status(400).json({ success: false, message: "Stock quantity must be a whole number between 0 and 1,000,000,000." });
+  if (typeof stockQuantity !== "number" || !Number.isFinite(stockQuantity) || stockQuantity < 0 || stockQuantity > 1000000000) {
+    return res.status(400).json({ success: false, message: "Stock quantity must be a non-negative number no greater than 1,000,000,000." });
   }
-  if (lowStockThreshold !== undefined && (typeof lowStockThreshold !== "number" || !Number.isSafeInteger(lowStockThreshold) || lowStockThreshold < 0 || lowStockThreshold > 1000000000)) {
-    return res.status(400).json({ success: false, message: "Low-stock threshold must be a non-negative whole number." });
+  if (lowStockThreshold !== undefined && (typeof lowStockThreshold !== "number" || !Number.isFinite(lowStockThreshold) || lowStockThreshold < 0 || lowStockThreshold > 1000000000)) {
+    return res.status(400).json({ success: false, message: "Low-stock threshold must be a non-negative number." });
   }
   if (!["restock", "correction", "damaged", "other"].includes(reason)) return res.status(400).json({ success: false, message: "Choose a valid inventory adjustment reason." });
   if (typeof note !== "string" || note.length > 200) return res.status(400).json({ success: false, message: "Inventory note must be 200 characters or fewer." });
