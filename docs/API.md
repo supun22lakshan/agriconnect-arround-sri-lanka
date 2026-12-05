@@ -82,9 +82,10 @@ Crop image analysis is advisory only. Disease predictions and treatment guidance
 - `GET /orders/farmer` — farmer's latest 50 orders.
 - `GET /orders/farmer/summary` — farmer-only aggregate order counts, non-cancelled order value, completed order value, recorded paid amount, pending payment value and monthly completed-order values for the latest six months. Payment value is counted as received only when `paymentStatus` is `paid`; cash collection is not automatically verified.
 - Each order includes `statusHistory`, a timestamped audit trail showing the status, actor role and event note. Both buyer and farmer views display the order activity timeline.
+- `PATCH /orders/:id/delivery` — owning farmer can update delivery provider/contact, tracking reference, estimated delivery time and note for confirmed or in-transit delivery orders. Details are visible to the buyer.
 - `PATCH /orders/:id/status` — customer may cancel pending orders; the owning farmer may confirm, mark ready/in transit, or cancel pending/confirmed orders. Cancellation restores stock transactionally.
 - Payment is recorded as pending. PayHere is not enabled and no payment is captured. Farm pickup uses payment at pickup; delivery uses cash on delivery.
-- MongoDB must support transactions (for example, an Atlas replica set). Multi-item carts, delivery assignment, refunds and payment gateway integration are not part of this initial order API.
+- MongoDB must support transactions (for example, an Atlas replica set). Multi-item carts, automated courier assignment, live GPS tracking, refunds and payment gateway integration are not implemented. Delivery details are manually entered by the farmer; the platform does not verify courier services or tracking references.
 
 ## Live bidding
 - `GET /bids` — public list of scheduled, live and ended auctions. The API advances scheduled auctions when their start time arrives and marks expired auctions ended. Returns current price, minimum increment, bid count/history amounts, farmer and product summary, and highest bidder's display name.
