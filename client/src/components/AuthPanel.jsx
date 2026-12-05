@@ -20,8 +20,8 @@ export default function AuthPanel({ onSuccess, onCancel }) {
     if (isRegister && values.name.trim().length < 2) errors.name = "Enter your full name.";
     if (!values.email.trim()) errors.email = "Enter your email.";
     if (values.password.length < (isRegister ? 10 : 1)) errors.password = isRegister ? "Use at least 10 characters." : "Enter your password.";
-    if (isRegister && !/^\\+?[0-9\\s-]{9,20}$/.test(values.phone)) errors.phone = "Enter a valid phone number.";
-    if (isRegister && values.role === "customer" && !(/^\\d{9}[VXvx]$/.test(values.nic) || /^\\d{12}$/.test(values.nic))) errors.nic = "Enter a supported Sri Lankan NIC format.";
+    if (isRegister && !/^\+?[0-9\s-]{9,20}$/.test(values.phone)) errors.phone = "Enter a valid phone number.";
+    if (isRegister && values.role === "customer" && !(/^\d{9}[VXvx]$/.test(values.nic) || /^\d{12}$/.test(values.nic))) errors.nic = "Enter a supported Sri Lankan NIC format.";
     if (isRegister && values.role === "farmer" && (!values.farmName.trim() || !values.district || !values.province)) errors.farm = "Complete all farm details.";
     setFieldErrors(errors);
     if (Object.keys(errors).length) return;
