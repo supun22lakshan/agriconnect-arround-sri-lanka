@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ClipboardList, LoaderCircle, PackageCheck, RefreshCw, ShoppingBag } from "lucide-react";
 import { createOrder, fetchMyOrders, updateOrderStatus } from "../services/orderService.js";
 import { createReview, fetchMyReviews } from "../services/reviewService.js";
@@ -25,6 +25,8 @@ export default function CustomerOrders({ user, product, onBack, onOrderPlaced })
   const [reviewedOrders, setReviewedOrders] = useState([]);
   const [reviewDrafts, setReviewDrafts] = useState({});
   const [reviewBusy, setReviewBusy] = useState("");
+  const orderStatusRef = useRef(new Map());
+  const pollingRef = useRef(false);
 
   const wholesale = user?.customerType === "wholesale";
   const unitPrice = Number(wholesale ? product?.wholesalePrice : product?.retailPrice);
@@ -36,6 +38,7 @@ export default function CustomerOrders({ user, product, onBack, onOrderPlaced })
     try {
       const [result, reviewResult] = await Promise.all([fetchMyOrders(), fetchMyReviews()]);
       setOrders(result.orders || []);
+      orderStatusRef.current = new Map((result.orders || []).map((order) => [String(order._id), order.status]));
       setReviewedOrders((reviewResult.reviews || []).map((review) => String(review.order)));
     } catch (requestError) {
       setError(requestError.message || "Could not load your orders.");
@@ -45,6 +48,25 @@ export default function CustomerOrders({ user, product, onBack, onOrderPlaced })
   }, []);
 
   useEffect(() => { loadOrders(); }, [loadOrders]);
+
+  useEffect(() => {
+    const pollOrders = async () => {
+      if (pollingRef.current) return;
+      pollingRef.current = true;
+      try {
+        const result = await fetchMyOrders();
+        const nextOrders = result.orders || [];
+        const previous = orderStatusRef.current;
+        const changed = nextOrders.find((order) => previous.has(String(order._id)) && previous.get(String(order._id)) !== order.status);
+        orderStatusRef.current = new Map(nextOrders.map((order) => [String(order._id), order.status]));
+        setOrders(nextOrders);
+        if (changed) setNotice(`Order update: ${statusLabels[changed.status] || changed.status} · ${changed.items?.map((item) => item.titleSnapshot).join(", ") || "Your order"}`);
+      } catch { /* Keep the last known orders visible when the network is unavailable. */ }
+      finally { pollingRef.current = false; }
+    };
+    const timer = window.setInterval(pollOrders, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   async function submitOrder(event) {
     event.preventDefault();
