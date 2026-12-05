@@ -76,18 +76,18 @@ export default function FarmerDashboard({ user }) {
   }, []);
 
   const loadReviews = useCallback(async () => {
-    if (!user?._id) return;
+    if (!user?.id) return;
     setReviewsLoading(true);
     setReviewsError("");
     try {
-      const result = await fetchFarmerReviews(user._id);
+      const result = await fetchFarmerReviews(user.id);
       setReviewData({ summary: result.summary || { averageRating: 0, reviewCount: 0 }, reviews: result.reviews || [] });
     } catch (requestError) {
       setReviewsError(requestError.message || "Could not load farmer reviews.");
     } finally {
       setReviewsLoading(false);
     }
-  }, [user?._id]);
+  }, [user?.id]);
 
   useEffect(() => { load(); loadOrders(); loadSales(); loadReviews(); }, [load, loadOrders, loadSales, loadReviews]);
 
