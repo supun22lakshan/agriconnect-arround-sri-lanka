@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { User, Product } from "../models/index.js";
+import { notifyUser } from "../utils/notifyUser.js";
 
 const safeFarmerFields = "name email phone farm farmerVerification farmerVerificationNote farmerVerificationHistory createdAt";
 
@@ -52,6 +53,7 @@ export async function updateFarmerVerification(req, res, next) {
       { new: true, runValidators: true },
     ).select(safeFarmerFields).lean();
     if (!farmer) return res.status(404).json({ success: false, message: "Farmer account not found." });
+    await notifyUser(farmer._id, { type: "verification", title: "Farmer verification updated", message: status === "verified" ? "Your farmer account has been verified. You can now publish produce." : "Your farmer verification was not approved. Please review the administrator note.", link: "/dashboard" });
     res.json({ success: true, farmer });
   } catch (error) { next(error); }
 }
