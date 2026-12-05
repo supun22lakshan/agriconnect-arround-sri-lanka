@@ -70,6 +70,12 @@ Crop image analysis is advisory only. Disease predictions and treatment guidance
 - The model's scores are not calibrated probabilities. The service reports them as model scores, includes alternative classes, and flags lower-scoring outputs for review.
 - This model is not validated for Sri Lankan farms, all local cultivars, or all crop diseases. Do not use it alone to choose crop treatments or pesticides. Obtain confirmation from a qualified agricultural extension officer.
 
+## Notifications
+- `GET /notifications?page=1&limit=20` — authenticated user's latest notifications, unread count and pagination metadata.
+- `PATCH /notifications/:id/read` — mark one owned notification as read.
+- `PATCH /notifications/read-all` — mark all of the authenticated user's unread notifications as read.
+- Notifications are created for new orders, order status and delivery updates, auction bids, verified reviews and farmer verification decisions. The inbox is persistent in MongoDB; the frontend refreshes it periodically while signed in. Browser push, email and SMS are not enabled.
+
 ## Farmer reviews
 - `POST /reviews` — customer-only review creation. JSON: `{ "orderId": "...", "rating": 5, "comment": "optional" }`. Only the customer who owns a completed, single-farmer order may submit a review; ratings are whole numbers from 1 to 5 and comments are limited to 1,000 characters.
 - `GET /reviews/mine` — authenticated customer review history, used to prevent duplicate review prompts in the interface.
