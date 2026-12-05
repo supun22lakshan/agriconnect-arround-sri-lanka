@@ -24,6 +24,12 @@ const userSchema = new mongoose.Schema({
   farmerVerificationNote: { type: String, trim: true, maxlength: 500, default: "" },
   farmerVerifiedAt: { type: Date, default: null },
   farmerVerifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+  farmerVerificationHistory: [{
+    status: { type: String, enum: ["verified", "rejected"], required: true },
+    note: { type: String, trim: true, maxlength: 500, default: "" },
+    reviewedAt: { type: Date, required: true },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  }],
   isActive: { type: Boolean, default: true },
   preferredLanguage: { type: String, enum: ["en", "si", "ta"], default: "en" },
 }, { timestamps: true });
