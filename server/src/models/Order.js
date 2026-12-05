@@ -9,6 +9,13 @@ const orderItemSchema = new mongoose.Schema({
   unit: { type: String, required: true },
 }, { _id: false });
 
+const orderStatusEventSchema = new mongoose.Schema({
+  status: { type: String, enum: ["pending", "confirmed", "ready_for_pickup", "in_transit", "completed", "cancelled"], required: true },
+  actorRole: { type: String, enum: ["customer", "farmer", "system"], required: true },
+  note: { type: String, trim: true, maxlength: 240, default: "" },
+  changedAt: { type: Date, default: Date.now },
+}, { _id: false });
+
 const orderSchema = new mongoose.Schema({
   customer: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   auctionLot: { type: mongoose.Schema.Types.ObjectId, ref: "BidLot", default: null },
@@ -18,6 +25,7 @@ const orderSchema = new mongoose.Schema({
   paymentMethod: { type: String, enum: ["cash_on_delivery", "farm_pickup", "payhere_sandbox"], required: true },
   paymentStatus: { type: String, enum: ["pending", "paid", "failed", "refunded"], default: "pending" },
   status: { type: String, enum: ["pending", "confirmed", "ready_for_pickup", "in_transit", "completed", "cancelled"], default: "pending", index: true },
+  statusHistory: { type: [orderStatusEventSchema], default: [] },
   pickupNote: { type: String, trim: true, maxlength: 500 },
   completedAt: { type: Date, default: null },
 }, { timestamps: true });
