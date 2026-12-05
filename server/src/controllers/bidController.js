@@ -125,13 +125,13 @@ export const checkoutWinningBid = asyncHandler(async (req, res) => {
         customer: customer._id, auctionLot: lot._id,
         items: [{ product: product._id, farmer: lot.farmer, titleSnapshot: product.title, quantity: lot.quantity, unitPrice: lot.currentPrice, unit: product.unit }],
         totalAmount: Number((lot.quantity * lot.currentPrice).toFixed(2)),
-        fulfillmentMethod, paymentMethod, paymentStatus: "pending", status: "pending", pickupNote: pickupNote.trim(),
+        fulfillmentMethod, paymentMethod, paymentStatus: "pending", status: "pending", statusHistory: [{ status: "pending", actorRole: "customer", note: "Winning bid order placed" }], pickupNote: pickupNote.trim(),
       }], { session });
       const lockedLot = await BidLot.updateOne({ _id: lot._id, winnerOrder: null, awardedAt: { $ne: null } }, { $set: { winnerOrder: order._id } }, { session });
       if (lockedLot.modifiedCount !== 1) { const error = new Error("This auction has already been checked out."); error.status = 409; throw error; }
       orderId = order._id;
     });
   } finally { await session.endSession(); }
-  const order = await Order.findById(orderId).select("customer auctionLot items totalAmount fulfillmentMethod paymentMethod paymentStatus status pickupNote createdAt").lean();
+  const order = await Order.findById(orderId).select("customer auctionLot items totalAmount fulfillmentMethod paymentMethod paymentStatus status statusHistory pickupNote createdAt").lean();
   res.status(201).json({ success: true, order });
 });
