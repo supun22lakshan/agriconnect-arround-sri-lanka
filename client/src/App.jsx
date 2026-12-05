@@ -158,7 +158,7 @@ export default function App() {
 
         {error && <div role="alert" className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}<button onClick={() => loadProducts()} className="inline-flex items-center gap-1 font-bold"><RefreshCw size={15} /> Retry</button></div>}
         {loading ? <p className="py-16 text-center text-slate-500">Loading fresh produce…</p> :
-          products.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{products.map((product) => <ProductCard key={product._id} product={product} customerType={user?.role === "customer" ? user.customerType : filters.customerType} canOrder={user?.role === "customer"} onBuy={(selected) => { setCheckoutProduct(selected); setView("checkout"); }} />)}</div> :
+          products.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{products.map((product) => <ProductCard key={product._id} product={product} customerType={user?.role === "customer" ? user.customerType : filters.customerType} canOrder={!user || user.role === "customer"} onBuy={(selected) => { if (user?.role === "customer") { setCheckoutProduct(selected); setView("checkout"); } else { setPendingCheckout(selected); setView("auth"); } }} />)}</div> :
           <div className="rounded-2xl border border-dashed border-green-200 bg-white/70 px-6 py-16 text-center"><Leaf className="mx-auto text-green-600" size={34} /><h3 className="mt-4 text-xl font-bold text-green-950">No matching products yet</h3><p className="mt-2 text-slate-600">Try another district or category, or check back later.</p></div>
         }
       </section>
