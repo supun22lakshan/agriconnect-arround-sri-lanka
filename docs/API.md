@@ -111,3 +111,10 @@ Crop image analysis is advisory only. Disease predictions and treatment guidance
 - `POST /saved-products/:productId` — customer-only save action. Only active, in-stock, unexpired listings from verified active farmers can be newly saved. Repeating the same save is idempotent.
 - `DELETE /saved-products/:productId` — customer-only remove action; only the signed-in customer's saved record is affected.
 - A unique customer/product index prevents duplicate saves. Farmers and administrators cannot use customer wishlist endpoints, and customers cannot save their own listings.
+
+## Saved produce price and stock alerts
+- Saved products support independent `priceAlertEnabled` and `stockAlertEnabled` preferences; both are enabled by default for new saves.
+- `PATCH /api/saved-products/:productId/alerts` — customer-only; body requires boolean `price` and `stock` values. Only the signed-in customer's saved record can be changed.
+- Price alerts are created when a farmer lowers either retail or wholesale price on an active listing. The notification includes the updated retail and wholesale prices.
+- Back-in-stock alerts are created when an order cancellation restores a previously sold-out, unexpired listing to available stock. Only customers who saved the product and enabled stock alerts are notified.
+- Alert notifications are stored in the existing in-app notification inbox and refresh through its polling cycle; they are not browser push, email or SMS messages.
