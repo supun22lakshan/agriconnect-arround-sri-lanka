@@ -11,6 +11,8 @@ Base URL: `/api`
 - `POST /auth/logout` — clear the access cookie.
 - `GET /auth/me` — return the authenticated account.
 
+Registration accepts `role=farmer` with farm name, district and province, or `role=customer` with customer type and NIC format. New farmer accounts start as `pending` and cannot publish products until an administrator verifies them. NIC format validation does not establish identity.
+
 ## Marketplace products
 - `GET /products` — list available, in-stock, unexpired products from verified farmers.
   - Query: `page`, `limit`, `category`, `district`, `farmer`, `customerType=retail|wholesale`, `minPrice`, `maxPrice`, `sort=newest|price_asc|price_desc`.
