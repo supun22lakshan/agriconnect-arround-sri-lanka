@@ -3,6 +3,7 @@ import { Product, Review, User } from "../models/index.js";
 import { uploadImageBuffer, deleteImage } from "../services/cloudinaryService.js";
 
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+// Search filters use escaped literal text so query input cannot inject regex operators.
 const regexSpecialCharacters = new Set(["\\", "^", "$", ".", "*", "+", "?", "(", ")", "[", "]", "{", "}", "|"]);
 
 function escapeRegex(value) {
