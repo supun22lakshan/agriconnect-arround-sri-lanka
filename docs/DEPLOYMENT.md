@@ -44,7 +44,6 @@ After deployment, check `https://YOUR-API-HOST/api/health`. The API root itself 
 
 Configure these privately in the Render ML service:
 
-- `APP_ENV=production` (informational)
 - `CLIENT_URL`: exact frontend origin(s), comma-separated if needed.
 - `MAX_UPLOAD_MB=8` (the API clamps the configured value to a maximum of 12 MB).
 - `MODEL_REPO_ID=amritrajbhagat31/plant-disease-vit`
@@ -52,6 +51,7 @@ Configure these privately in the Render ML service:
 - `MODEL_FILENAME=model_int8.onnx`
 - `MODEL_LABELS_PATH=./app/labels.json`
 - `MODEL_LABELS_CONFIRMED=false`
+- Optional `MODEL_PATH`: path to a model file already present in the service container; if set, it overrides downloading the model from the model repository.
 
 **Keep `MODEL_LABELS_CONFIRMED=false`.** The current label file is a candidate list, not independently verified against the exact output order of the selected checkpoint. The ML health endpoint should report `model_ready: false`, and diagnosis requests should safely return service unavailable until that mapping is verified. Do not enable it just to make the health check green.
 
