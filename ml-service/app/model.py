@@ -5,9 +5,10 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 from huggingface_hub import hf_hub_download
-from PIL import Image, ImageOps
+from PIL import Image
 
 MODEL_REPO = os.getenv("MODEL_REPO_ID", "amritrajbhagat31/plant-disease-vit")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "78f9620")
 MODEL_FILENAME = os.getenv("MODEL_FILENAME", "model_int8.onnx")
 LABELS_PATH = Path(os.getenv("MODEL_LABELS_PATH", str(Path(__file__).with_name("labels.json"))))
 MODEL_PATH = os.getenv("MODEL_PATH", "")
@@ -30,21 +31,39 @@ class CropModel:
         if not LABELS_PATH.is_file():
             self.error = "Model label map is missing."
             return
-        self.labels = json.loads(LABELS_PATH.read_text(encoding="utf-8"))
-        if not isinstance(self.labels, list) or len(self.labels) != 38 or not all(isinstance(x, str) for x in self.labels):
+        try:
+            labels = json.loads(LABELS_PATH.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            self.error = "Model label map could not be read."
+            return
+        if not isinstance(labels, list) or len(labels) != 38 or not all(isinstance(x, str) and x for x in labels):
             self.error = "Expected a verified 38-class label map."
             return
         try:
-            model_file = MODEL_PATH or hf_hub_download(repo_id=MODEL_REPO, filename=MODEL_FILENAME)
+            model_file = MODEL_PATH or hf_hub_download(
+                repo_id=MODEL_REPO,
+                filename=MODEL_FILENAME,
+                revision=MODEL_REVISION,
+            )
             options = ort.SessionOptions()
             options.intra_op_num_threads = 2
-            self.session = ort.InferenceSession(model_file, sess_options=options, providers=["CPUExecutionProvider"])
-            output_shape = self.session.get_outputs()[0].shape
-            if isinstance(output_shape[-1], int) and output_shape[-1] != len(self.labels):
-                self.session = None
-                self.error = "Model output count does not match the configured label map."
+            session = ort.InferenceSession(
+                model_file,
+                sess_options=options,
+                providers=["CPUExecutionProvider"],
+            )
+            input_shape = session.get_inputs()[0].shape
+            output_shape = session.get_outputs()[0].shape
+            if len(input_shape) != 4 or input_shape[1:] != [3, 224, 224]:
+                self.error = "Model input shape does not match expected NCHW 224 x 224 RGB."
+                return
+            if len(output_shape) != 2 or output_shape[-1] != len(labels):
+                self.error = "Model output shape does not match the configured label map."
+                return
+            self.labels = labels
+            self.session = session
+            self.error = None
         except Exception as exc:
-            self.session = None
             self.error = f"Could not load crop model: {type(exc).__name__}"
 
     @property
@@ -69,10 +88,17 @@ class CropModel:
         tensor = ((array - mean) / std).transpose(2, 0, 1)[None, ...].astype(np.float32)
 
         input_name = self.session.get_inputs()[0].name
-        logits = self.session.run(None, {input_name: tensor})[0][0].astype(np.float64)
+        output = self.session.run(None, {input_name: tensor})[0]
+        logits = np.asarray(output, dtype=np.float64)
+        if logits.shape != (1, len(self.labels)) or not np.isfinite(logits).all():
+            raise RuntimeError("Model returned an invalid output tensor.")
+        logits = logits[0]
         logits -= np.max(logits)
         scores = np.exp(logits)
-        scores /= np.sum(scores)
+        total = np.sum(scores)
+        if not np.isfinite(total) or total <= 0:
+            raise RuntimeError("Model returned invalid classification scores.")
+        scores /= total
         top_indices = np.argsort(scores)[::-1][:3]
         top_predictions = [
             {"label": self.labels[int(index)], "score": round(float(scores[index]), 4)}
