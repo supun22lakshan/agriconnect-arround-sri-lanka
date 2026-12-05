@@ -22,3 +22,7 @@ export function fetchFarmerOrders() {
 export function fetchFarmerSalesSummary() {
   return apiRequest("/orders/farmer/summary");
 }
+
+export function updateDeliveryDetails(id, payload) {
+  return apiRequest(`/orders/${encodeURIComponent(id)}/delivery`, { method: "PATCH", body: JSON.stringify(payload) });
+}
