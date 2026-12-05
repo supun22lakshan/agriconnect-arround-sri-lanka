@@ -14,6 +14,7 @@ Base URL: `/api`
 ## Marketplace products
 - `GET /products` — list available, in-stock, unexpired products from verified farmers.
   - Query: `page`, `limit`, `category`, `district`, `farmer`, `customerType=retail|wholesale`, `minPrice`, `maxPrice`, `sort=newest|price_asc|price_desc`.
+- `GET /products/mine` — farmer-only paginated listing inventory, including hidden and expired listings; optional `page`, `limit`, `status` filters and summary counts.
 - `GET /products/:id` — retrieve one available product.
 - `POST /products` — farmer-only listing creation. Multipart form fields plus one or more `images` files (JPG, PNG or WebP; max 5 files, 5 MB each). Farmer profile must be verified.
 - `PATCH /products/:id` — owner-only update of an active, unexpired listing; optional additional `images`.
