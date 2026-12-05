@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { BidLot, Order, Product, User } from "../models/index.js";
 
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
-const publicFields = "farmer product quantity title startingPrice minimumIncrement currentPrice startsAt endsAt status highestBidder bids.amount bids.placedAt awardedAt createdAt";
+const publicFields = "farmer product quantity title startingPrice minimumIncrement currentPrice startsAt endsAt status highestBidder bids.amount bids.placedAt awardedAt winnerOrder createdAt";
 
 function validateTimes(startsAt, endsAt) {
   const start = new Date(startsAt);
