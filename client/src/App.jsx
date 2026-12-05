@@ -70,7 +70,7 @@ export default function App() {
 
   function handleAuthSuccess(account) {
     setUser(account);
-    setView(account.role === "farmer" ? "dashboard" : "marketplace");
+    setView(account.role === "admin" ? "admin" : account.role === "farmer" ? "dashboard" : "marketplace");
     i18n.changeLanguage(account.preferredLanguage || "en");
   }
 
