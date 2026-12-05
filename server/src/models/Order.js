@@ -11,6 +11,7 @@ const orderItemSchema = new mongoose.Schema({
 
 const orderSchema = new mongoose.Schema({
   customer: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  auctionLot: { type: mongoose.Schema.Types.ObjectId, ref: "BidLot", default: null },
   items: { type: [orderItemSchema], required: true, validate: (items) => items.length > 0 },
   totalAmount: { type: Number, required: true, min: 0 },
   fulfillmentMethod: { type: String, enum: ["farm_pickup", "delivery"], required: true },
@@ -22,6 +23,7 @@ const orderSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 orderSchema.index({ customer: 1, createdAt: -1 });
+orderSchema.index({ auctionLot: 1 }, { unique: true, sparse: true });
 orderSchema.index({ "items.farmer": 1, status: 1, createdAt: -1 });
 
 export default mongoose.model("Order", orderSchema);
