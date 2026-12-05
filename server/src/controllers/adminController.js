@@ -27,7 +27,7 @@ export async function listFarmers(req, res, next) {
     const filter = { role: "farmer" };
     if (status !== "all") filter.farmerVerification = status;
     const [farmers, total] = await Promise.all([
-      User.find(filter).select(safeFarmerFields).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      User.find(filter).select(safeFarmerFields).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).populate("farmerVerificationHistory.reviewedBy", "name email").lean(),
       User.countDocuments(filter),
     ]);
     res.json({ success: true, farmers, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
