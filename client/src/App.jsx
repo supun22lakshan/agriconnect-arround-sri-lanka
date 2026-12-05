@@ -28,8 +28,9 @@ function ProductCard({ product, customerType, canOrder, canSave, isSaved, onTogg
   const price = customerType === "wholesale" ? product.wholesalePrice : product.retailPrice;
   return (
     <article className="overflow-hidden rounded-2xl border border-green-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-      <div className="aspect-[4/3] bg-green-50">
+      <div className="relative aspect-[4/3] bg-green-50">
         <img src={product.images?.[0]?.url} alt={product.title} className="h-full w-full object-cover" loading="lazy" />
+        {canSave && <button type="button" onClick={() => onToggleSave(product)} aria-label={isSaved ? `Remove ${product.title} from saved produce` : `Save ${product.title}`} aria-pressed={isSaved} className={`absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow-md transition hover:scale-105 ${isSaved ? "text-rose-600" : "text-slate-600"}`}><Heart size={19} fill={isSaved ? "currentColor" : "none"} /></button>}
       </div>
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">
@@ -57,7 +58,9 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [view, setView] = useState("marketplace");
   const [checkoutProduct, setCheckoutProduct] = useState(null);
-  const [pendingCheckout, setPendingCheckout] = useState(null);\n  const [savedIds, setSavedIds] = useState([]);
+  const [pendingCheckout, setPendingCheckout] = useState(null);
+  const [savedIds, setSavedIds] = useState([]);
+  const [savedIds, setSavedIds] = useState([]);
 
   async function loadProducts(activeFilters = filters) {
     setLoading(true);
@@ -82,6 +85,7 @@ export default function App() {
 
   function handleAuthSuccess(account) {
     setUser(account);
+    if (account.role === "customer") fetchSavedProducts().then((saved) => setSavedIds((saved.items || []).filter((entry) => entry.product).map((entry) => entry.product._id))).catch(() => setSavedIds([]));
     setView(account.role === "admin" ? "admin" : account.role === "farmer" ? "dashboard" : pendingCheckout ? "checkout" : "marketplace");
     if (account.role === "customer" && pendingCheckout) setCheckoutProduct(pendingCheckout);
     setPendingCheckout(null);
@@ -97,6 +101,21 @@ export default function App() {
     loadProducts(filters);
   }
 
+  async function toggleSavedProduct(product) {
+    const alreadySaved = savedIds.includes(product._id);
+    try {
+      if (alreadySaved) {
+        await removeSavedProduct(product._id);
+        setSavedIds((current) => current.filter((id) => id !== product._id));
+      } else {
+        await saveProduct(product._id);
+        setSavedIds((current) => [...current, product._id]);
+      }
+    } catch (requestError) {
+      setError(requestError.message || "Could not update your saved produce.");
+    }
+  }
+
   return (
     <main className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50 text-slate-800">
       <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5">
@@ -110,7 +129,8 @@ export default function App() {
         <nav className="flex flex-wrap items-center gap-2 text-sm">
           <button type="button" onClick={() => setView("marketplace")} className="rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50">Marketplace</button>
           <a href="#live-bidding" className="rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50">Live bidding</a>
-          {user?.role === "customer" && <button type="button" onClick={() => setView("saved")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><Heart size={15}/> Saved</button>}\n          {user?.role === "customer" && <button type="button" onClick={() => setView("orders")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><ShoppingBasket size={15}/> My orders</button>}
+          {user?.role === "customer" && <button type="button" onClick={() => setView("saved")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><Heart size={15}/> Saved</button>}
+          {user?.role === "customer" && <button type="button" onClick={() => setView("orders")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><ShoppingBasket size={15}/> My orders</button>}
           {user?.role === "admin" && <button type="button" onClick={() => setView("admin")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><LayoutDashboard size={15}/> Admin</button>}
           {user?.role === "farmer" && <>
             <button type="button" onClick={() => setView("dashboard")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><LayoutDashboard size={15}/> Dashboard</button>
@@ -123,7 +143,8 @@ export default function App() {
 
       {view === "auth" ? <div className="mx-auto max-w-7xl px-5 py-12"><AuthPanel onSuccess={handleAuthSuccess} onCancel={() => { setPendingCheckout(null); setView("marketplace"); }} /></div> :
        view === "checkout" && user?.role === "customer" ? <CustomerOrders user={user} product={checkoutProduct} onBack={() => { setCheckoutProduct(null); setView("marketplace"); }} /> :
-       view === "orders" && user?.role === "customer" ? <CustomerOrders user={user} onBack={() => setView("marketplace")} /> :\n       view === "saved" && user?.role === "customer" ? <SavedProducts onBack={() => setView("marketplace")} onBrowse={() => setView("marketplace")} /> :
+       view === "orders" && user?.role === "customer" ? <CustomerOrders user={user} onBack={() => setView("marketplace")} /> :
+       view === "saved" && user?.role === "customer" ? <SavedProducts onBack={() => setView("marketplace")} onBrowse={() => setView("marketplace")} /> :
        view === "admin" && user?.role === "admin" ? <AdminDashboard /> :
        view === "dashboard" && user?.role === "farmer" ? (user.farmerVerification === "verified" ? <FarmerDashboard user={user} /> : <section className="mx-auto max-w-3xl px-5 py-24 text-center"><div className="rounded-3xl border border-amber-200 bg-amber-50 p-8"><Sprout className="mx-auto text-amber-700" size={38}/><h1 className="mt-4 text-2xl font-extrabold text-amber-950">{user.farmerVerification === "rejected" ? "Farmer verification needs attention" : "Farmer verification pending"}</h1><p className="mt-2 text-amber-900">{user.farmerVerification === "rejected" ? "Your application was not approved. Review the administrator note below and update your submitted details before contacting support." : "Your farmer profile is awaiting administrator verification. Product publishing becomes available after approval."}</p><p className="mt-3 text-sm text-amber-800">Current status: {user.farmerVerification || "pending"}</p>{user.farmerVerificationNote && <p className="mt-3 rounded-xl bg-white/70 p-3 text-left text-sm text-amber-950"><strong>Administrator note:</strong> {user.farmerVerificationNote}</p>}</div></section>) :
        view === "add" && user?.role === "farmer" && user.farmerVerification === "verified" ? <div className="mx-auto max-w-5xl px-5 py-10"><AddProductForm onCreated={() => setView("dashboard")} onCancel={() => setView("dashboard")} /></div> : <>
