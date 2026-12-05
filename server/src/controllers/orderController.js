@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { Order, Product, User } from "../models/index.js";
+import { notifyUser } from "../utils/notifyUser.js";
 
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
@@ -84,6 +85,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     await session.endSession();
   }
   const order = await Order.findById(createdOrder._id).select(orderFields).populate("customer", "name email").lean();
+  await notifyUser(createdOrder.items[0].farmer, { type: "order", title: "New order received", message: "A customer placed an order for " + createdOrder.items[0].titleSnapshot + ".", link: "/orders" });
   res.status(201).json({ success: true, order });
 });
 
@@ -201,6 +203,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
     );
     if (!updated) return res.status(409).json({ success: false, message: "Order status changed. Refresh and try again." });
   }
+  await notifyUser(isFarmer ? order.customer : order.items[0].farmer, { type: "order", title: "Order status updated", message: "Your order status changed to " + status.replaceAll("_", " ") + ".", link: "/orders" });
   res.json({ success: true, order: await Order.findById(order._id).select(orderFields).lean() });
 });
 
@@ -232,5 +235,6 @@ export const updateDeliveryDetails = asyncHandler(async (req, res) => {
     updatedAt: new Date(),
   };
   await order.save();
+  await notifyUser(order.customer, { type: "delivery", title: "Delivery details updated", message: "The farmer updated the delivery information for your order.", link: "/orders" });
   res.json({ success: true, order: await Order.findById(order._id).select(orderFields).lean() });
 });
