@@ -3,8 +3,11 @@ import { Product, Review, User } from "../models/index.js";
 import { uploadImageBuffer, deleteImage } from "../services/cloudinaryService.js";
 
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+const regexSpecialCharacters = new Set(["\\\\", "^", "$", ".", "*", "+", "?", "(", ")", "[", "]", "{", "}", "|"]);
 
-function escapeRegex(value) { return value.replace(/[.*+?^${}()|[\\]\\\\]/g, (character) => `\\${character}`); }
+function escapeRegex(value) {
+  return [...value].map((character) => regexSpecialCharacters.has(character) ? "\\\\" + character : character).join("");
+}
 
 function isFresh(product) {
   return product.freshnessDate && product.freshnessDate.getTime() > Date.now() && product.status === "available" && product.stockQuantity > 0;
@@ -17,6 +20,7 @@ export const listProducts = asyncHandler(async (req, res) => {
   const sortKey = req.query.sort || "newest";
   if (!["retail", "wholesale"].includes(customerType)) return res.status(400).json({ success: false, message: "Invalid customer type." });
   if (!["newest", "price_asc", "price_desc", "freshest"].includes(sortKey)) return res.status(400).json({ success: false, message: "Invalid sort option." });
+
   const keyword = typeof req.query.q === "string" ? req.query.q.trim() : "";
   if (keyword.length > 80) return res.status(400).json({ success: false, message: "Search text must be 80 characters or fewer." });
   if (req.query.minStock !== undefined && (!Number.isFinite(Number(req.query.minStock)) || Number(req.query.minStock) < 0)) {
@@ -36,38 +40,7 @@ export const listProducts = asyncHandler(async (req, res) => {
   if (req.query.category) {
     const category = String(req.query.category).trim();
     if (category.length > 80) return res.status(400).json({ success: false, message: "Category filter is too long." });
-    filter.category = new RegExp(`^${escapeRegex(category)}import mongoose from "mongoose";
-import { Product, Review, User } from "../models/index.js";
-import { uploadImageBuffer, deleteImage } from "../services/cloudinaryService.js";
-
-const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
-
-function escapeRegex(value) { return value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\function isFresh(product) {"); }
-
-function isFresh(product) {
-  return product.freshnessDate && product.freshnessDate.getTime() > Date.now() && product.status === "available" && product.stockQuantity > 0;
-}
-
-export const listProducts = asyncHandler(async (req, res) => {
-  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-  const limit = Math.min(40, Math.max(1, Number.parseInt(req.query.limit, 10) || 12));
-  const customerType = req.query.customerType || "retail";
-  const sortKey = req.query.sort || "newest";
-  if (!["retail", "wholesale"].includes(customerType)) return res.status(400).json({ success: false, message: "Invalid customer type." });
-  if (!["newest", "price_asc", "price_desc", "freshest"].includes(sortKey)) return res.status(400).json({ success: false, message: "Invalid sort option." });
-  const keyword = typeof req.query.q === "string" ? req.query.q.trim() : "";
-  if (keyword.length > 80) return res.status(400).json({ success: false, message: "Search text must be 80 characters or fewer." });
-  if (req.query.minStock !== undefined && (!Number.isFinite(Number(req.query.minStock)) || Number(req.query.minStock) < 0)) {
-    return res.status(400).json({ success: false, message: "Minimum stock must be a valid non-negative number." });
-  }
-
-  const filter = {
-    status: "available",
-    stockQuantity: { $gt: 0 },
-    freshnessDate: { $gt: new Date() },
-    farmer: { $in: await User.find({ role: "farmer", farmerVerification: "verified", isActive: true }).distinct("_id") },
-  };
-, "i");
+    filter.category = new RegExp("^" + escapeRegex(category) + "$", "i");
   }
   if (req.query.district) {
     const district = String(req.query.district).trim();
@@ -174,7 +147,6 @@ export const hideProduct = asyncHandler(async (req, res) => {
   await product.save();
   res.json({ success: true, message: "Product listing hidden." });
 });
-
 
 export const listMyProducts = asyncHandler(async (req, res) => {
   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
