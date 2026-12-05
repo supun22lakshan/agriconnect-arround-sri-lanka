@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import { ExternalLink, MapPin, Phone, RefreshCw } from "lucide-react";
 import "leaflet/dist/leaflet.css";
@@ -22,7 +22,7 @@ export default function DistributionCenterMap() {
 
   useEffect(() => { load(); }, [district]);
 
-  const districts = useMemo(() => [...new Set(centers.map((center) => center.district))].sort(), [centers]);
+  const districts = ["Ampara", "Anuradhapura", "Badulla", "Batticaloa", "Colombo", "Galle", "Gampaha", "Hambantota", "Jaffna", "Kalutara", "Kandy", "Kegalle", "Kilinochchi", "Kurunegala", "Mannar", "Matale", "Matara", "Monaragala", "Mullaitivu", "Nuwara Eliya", "Polonnaruwa", "Puttalam", "Ratnapura", "Trincomalee", "Vavuniya"];
   const validCenters = centers.filter((center) => Array.isArray(center.location?.coordinates)
     && center.location.coordinates.length === 2
     && center.location.coordinates.every(Number.isFinite));
