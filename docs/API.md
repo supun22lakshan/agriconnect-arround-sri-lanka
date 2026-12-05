@@ -69,3 +69,11 @@ Crop image analysis is advisory only. Disease predictions and treatment guidance
 - `MODEL_LABELS_CONFIRMED` defaults to `false`. Keep it false until the operator verifies that the label order in `ml-service/app/labels.json` exactly matches the model's output order. The 38-class list is a candidate PlantVillage label map, not independent proof of the artifact's class ordering.
 - The model's scores are not calibrated probabilities. The service reports them as model scores, includes alternative classes, and flags lower-scoring outputs for review.
 - This model is not validated for Sri Lankan farms, all local cultivars, or all crop diseases. Do not use it alone to choose crop treatments or pesticides. Obtain confirmation from a qualified agricultural extension officer.
+
+## Orders (initial single-listing checkout)
+- `POST /orders` — customer-only order creation. JSON: `{ "productId": "...", "quantity": 5, "fulfillmentMethod": "farm_pickup|delivery", "paymentMethod": "farm_pickup|cash_on_delivery", "pickupNote": "optional" }`. One product per order; stock is decremented within a MongoDB transaction.
+- `GET /orders/mine` — authenticated customer's latest 50 orders.
+- `GET /orders/farmer` — farmer's latest 50 orders.
+- `PATCH /orders/:id/status` — customer may cancel pending orders; the owning farmer may confirm, mark ready/in transit, or cancel pending/confirmed orders. Cancellation restores stock transactionally.
+- Payment is recorded as pending. PayHere is not enabled and no payment is captured. Farm pickup uses payment at pickup; delivery uses cash on delivery.
+- MongoDB must support transactions (for example, an Atlas replica set). Multi-item carts, delivery assignment, refunds and payment gateway integration are not part of this initial order API.
