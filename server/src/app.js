@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
 import authRoutes from "./routes/authRoutes.js";
+import productRoutes from "./routes/productRoutes.js";
 
 const app = express();
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173").split(",").map((value) => value.trim());
@@ -18,9 +19,19 @@ app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 }));
 
 app.get("/api/health", (_req, res) => res.status(200).json({ success: true, service: "AgriConnect API" }));
 app.use("/api/auth", authRoutes);
+app.use("/api/products", productRoutes);
 
 app.use((_req, res) => res.status(404).json({ success: false, message: "Route not found." }));
 app.use((error, _req, res, _next) => {
+  if (error.name === "MulterError" || error.message?.includes("Only JPG, PNG and WebP")) {
+    return res.status(400).json({ success: false, message: error.message });
+  }
+  if (error.name === "ValidationError") {
+    return res.status(400).json({ success: false, message: "Product or account data is invalid." });
+  }
+  if (error.name === "CastError") {
+    return res.status(400).json({ success: false, message: "Invalid resource identifier." });
+  }
   console.error(error);
   res.status(error.status || 500).json({ success: false, message: error.status ? error.message : "Internal server error." });
 });
