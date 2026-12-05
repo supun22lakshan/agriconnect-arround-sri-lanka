@@ -1,0 +1,135 @@
+import mongoose from "mongoose";
+import { Order, Product, User } from "../models/index.js";
+
+const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+
+const orderFields = "customer items totalAmount fulfillmentMethod paymentMethod paymentStatus status pickupNote completedAt createdAt updatedAt";
+
+export const createOrder = asyncHandler(async (req, res) => {
+  const { productId, quantity, fulfillmentMethod, paymentMethod, pickupNote = "" } = req.body || {};
+  if (!mongoose.isValidObjectId(productId)) return res.status(400).json({ success: false, message: "A valid product identifier is required." });
+  if (typeof quantity !== "number" || !Number.isFinite(quantity) || quantity <= 0 || quantity > 100000) {
+    return res.status(400).json({ success: false, message: "Quantity must be a positive number." });
+  }
+  if (!["farm_pickup", "delivery"].includes(fulfillmentMethod)) return res.status(400).json({ success: false, message: "Choose farm pickup or delivery." });
+  if (!["cash_on_delivery", "farm_pickup"].includes(paymentMethod)) {
+    return res.status(400).json({ success: false, message: "Only cash on delivery or payment at farm pickup is currently available." });
+  }
+  if ((fulfillmentMethod === "farm_pickup") !== (paymentMethod === "farm_pickup")) {
+    return res.status(400).json({ success: false, message: "Farm-pickup payment must be used with farm pickup; delivery orders use cash on delivery." });
+  }
+  if (typeof pickupNote !== "string" || pickupNote.length > 500) return res.status(400).json({ success: false, message: "Pickup note must be 500 characters or fewer." });
+
+  const customer = await User.findById(req.user._id).select("role customerType isActive");
+  if (!customer || customer.role !== "customer" || !customer.isActive || !customer.customerType) {
+    return res.status(403).json({ success: false, message: "An active customer account is required to place an order." });
+  }
+
+  const session = await mongoose.startSession();
+  let createdOrder;
+  try {
+    await session.withTransaction(async () => {
+      const product = await Product.findOne({
+        _id: productId,
+        status: "available",
+        freshnessDate: { $gt: new Date() },
+        stockQuantity: { $gte: quantity },
+      }).session(session);
+      if (!product) {
+        const error = new Error("This listing is unavailable or does not have enough stock.");
+        error.status = 409;
+        throw error;
+      }
+      if (String(product.farmer) === String(customer._id)) {
+        const error = new Error("You cannot place an order for your own listing.");
+        error.status = 400;
+        throw error;
+      }
+      const farmer = await User.findOne({ _id: product.farmer, role: "farmer", farmerVerification: "verified", isActive: true }).session(session);
+      if (!farmer) {
+        const error = new Error("This farmer is not currently verified.");
+        error.status = 409;
+        throw error;
+      }
+      if (customer.customerType === "wholesale" && quantity < product.wholesaleMinimumQuantity) {
+        const error = new Error(`Wholesale orders require at least ${product.wholesaleMinimumQuantity} ${product.unit}.`);
+        error.status = 400;
+        throw error;
+      }
+      const unitPrice = customer.customerType === "wholesale" ? product.wholesalePrice : product.retailPrice;
+      const updated = await Product.findOneAndUpdate(
+        { _id: product._id, status: "available", freshnessDate: { $gt: new Date() }, stockQuantity: { $gte: quantity } },
+        [{ $set: { stockQuantity: { $subtract: ["$stockQuantity", quantity] }, status: { $cond: [{ $eq: [{ $subtract: ["$stockQuantity", quantity] }, 0] }, "sold_out", "available"] } } }],
+        { new: true, session, updatePipeline: true },
+      );
+      if (!updated) {
+        const error = new Error("Stock changed while placing the order. Please refresh and try again.");
+        error.status = 409;
+        throw error;
+      }
+      const [order] = await Order.create([{
+        customer: customer._id,
+        items: [{ product: product._id, farmer: product.farmer, titleSnapshot: product.title, quantity, unitPrice, unit: product.unit }],
+        totalAmount: Number((quantity * unitPrice).toFixed(2)),
+        fulfillmentMethod,
+        paymentMethod,
+        paymentStatus: "pending",
+        status: "pending",
+        pickupNote: pickupNote.trim(),
+      }], { session });
+      createdOrder = order;
+    });
+  } finally {
+    await session.endSession();
+  }
+  const order = await Order.findById(createdOrder._id).select(orderFields).populate("customer", "name email").lean();
+  res.status(201).json({ success: true, order });
+});
+
+export const listCustomerOrders = asyncHandler(async (req, res) => {
+  const orders = await Order.find({ customer: req.user._id }).select(orderFields).sort({ createdAt: -1 }).limit(50).lean();
+  res.json({ success: true, orders });
+});
+
+export const listFarmerOrders = asyncHandler(async (req, res) => {
+  const orders = await Order.find({ "items.farmer": req.user._id }).select(orderFields).populate("customer", "name phone").sort({ createdAt: -1 }).limit(50).lean();
+  res.json({ success: true, orders });
+});
+
+export const updateOrderStatus = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid order identifier." });
+  const { status } = req.body || {};
+  const order = await Order.findById(req.params.id);
+  if (!order) return res.status(404).json({ success: false, message: "Order not found." });
+
+  const isCustomer = String(order.customer) === String(req.user._id);
+  const isFarmer = order.items.length === 1 && String(order.items[0].farmer) === String(req.user._id);
+  const allowed = isFarmer
+    ? { pending: ["confirmed", "cancelled"], confirmed: ["ready_for_pickup", "in_transit", "cancelled"] }
+    : isCustomer ? { pending: ["cancelled"], completed: [] } : {};
+  if (!allowed[order.status]?.includes(status)) return res.status(403).json({ success: false, message: "This account cannot make that order status change." });
+
+  if (status === "cancelled") {
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const current = await Order.findOne({ _id: order._id, status: order.status }).session(session);
+        if (!current) {
+          const error = new Error("Order status changed. Refresh and try again.");
+          error.status = 409;
+          throw error;
+        }
+        await Product.updateOne({ _id: current.items[0].product }, { $inc: { stockQuantity: current.items[0].quantity }, $set: { status: "available" } }, { session });
+        current.status = "cancelled";
+        await current.save({ session });
+      });
+    } finally {
+      await session.endSession();
+    }
+  } else {
+    order.status = status;
+    if (status === "completed") order.completedAt = new Date();
+    await order.save();
+  }
+  res.json({ success: true, order: await Order.findById(order._id).select(orderFields).lean() });
+});
