@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Languages, Leaf, Search, Sprout, MapPin, ShoppingBasket, RefreshCw, UserRound, LogOut, LayoutDashboard, PlusCircle } from "lucide-react";
+import { Languages, Leaf, Search, Sprout, MapPin, ShoppingBasket, RefreshCw, UserRound, LogOut, LayoutDashboard, PlusCircle, SlidersHorizontal, X } from "lucide-react";
 import AuthPanel from "./components/AuthPanel.jsx";
 import FarmerDashboard from "./components/FarmerDashboard.jsx";
 import AddProductForm from "./components/AddProductForm.jsx";
@@ -20,7 +20,7 @@ const languages = [
   { code: "ta", label: "தமிழ்" },
 ];
 
-const initialFilters = { category: "", district: "", customerType: "retail", sort: "newest" };
+const initialFilters = { q: "", category: "", district: "", minPrice: "", maxPrice: "", minStock: "", customerType: "retail", sort: "newest" };
 
 function ProductCard({ product, customerType, canOrder, onBuy }) {
   const price = customerType === "wholesale" ? product.wholesalePrice : product.retailPrice;
@@ -35,7 +35,7 @@ function ProductCard({ product, customerType, canOrder, onBuy }) {
           <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">{product.category}</span>
         </div>
         <p className="mt-2 flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} />{product.district}</p>
-        {product.farmerRating?.reviewCount > 0 && <p className="mt-2 flex items-center gap-1 text-sm font-semibold text-amber-700"><span aria-hidden="true">★</span>{product.farmerRating.averageRating.toFixed(1)} <span className="font-normal text-slate-500">({product.farmerRating.reviewCount} verified reviews)</span></p>}
+        {product.farmerRating?.reviewCount > 0 && <p className="mt-2 flex items-center gap-1 text-sm font-semibold text-amber-700"><span aria-hidden="true">★</span>{product.farmerRating.averageRating.toFixed(1)} <span className="font-normal text-slate-500">({product.farmerRating.reviewCount} verified reviews)</span></p>}{product.farmerRating?.reviewCount >= 3 && product.farmerRating.averageRating >= 4.5 && <span className="mt-2 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">Highly rated farmer</span>}
         <p className="mt-4 text-2xl font-extrabold text-green-800">Rs. {Number(price).toLocaleString("en-LK")} <span className="text-sm font-medium text-slate-500">/ {product.unit}</span></p>
         {customerType === "wholesale" && <p className="mt-1 text-xs text-slate-500">Minimum order: {product.wholesaleMinimumQuantity} {product.unit}</p>}
         <p className="mt-3 text-sm text-slate-600">Available: {product.stockQuantity} {product.unit}</p>
@@ -137,28 +137,46 @@ export default function App() {
 
       <section id="marketplace" className="mx-auto max-w-7xl px-5 py-16">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div><p className="text-sm font-bold uppercase tracking-widest text-green-700">From local farms</p><h2 className="mt-2 text-3xl font-extrabold text-green-950">Fresh from the harvest</h2><p className="mt-2 text-slate-600">Discover available produce from verified farmers across Sri Lanka.</p></div>
+          <div><p className="text-sm font-bold uppercase tracking-widest text-green-700">From local farms</p><h2 className="mt-2 text-3xl font-extrabold text-green-950">Fresh from the harvest</h2><p className="mt-2 text-slate-600">Discover available produce from verified farmers across Sri Lanka. Search by name, compare prices and check stock before ordering.</p></div>
           <span className="rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-800">{products.length} products</span>
         </div>
 
-        <form onSubmit={submitSearch} className="mb-8 grid gap-3 rounded-2xl border border-green-100 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
-          <label className="text-sm font-semibold text-slate-700">Buying type
-            <select className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5" value={filters.customerType} onChange={(e) => updateFilter("customerType", e.target.value)}>
-              <option value="retail">Retail</option><option value="wholesale">Wholesale</option>
-            </select>
-          </label>
-          <label className="text-sm font-semibold text-slate-700">Category
-            <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" placeholder="e.g. Vegetables" value={filters.category} onChange={(e) => updateFilter("category", e.target.value)} />
-          </label>
-          <label className="text-sm font-semibold text-slate-700">District
-            <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" placeholder="e.g. Colombo" value={filters.district} onChange={(e) => updateFilter("district", e.target.value)} />
-          </label>
-          <label className="text-sm font-semibold text-slate-700">Sort by
-            <select className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5" value={filters.sort} onChange={(e) => updateFilter("sort", e.target.value)}>
-              <option value="newest">Newest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option>
-            </select>
-          </label>
-          <button type="submit" disabled={loading} className="mt-auto inline-flex items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-3 font-bold text-white hover:bg-green-800 disabled:opacity-60"><Search size={17} /> Search</button>
+        <form onSubmit={submitSearch} className="mb-8 rounded-2xl border border-green-100 bg-white p-4 shadow-sm">
+          <div className="mb-4 flex items-center gap-2 text-sm font-bold text-green-900"><SlidersHorizontal size={17} /> Search and refine produce</div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="text-sm font-semibold text-slate-700 lg:col-span-2">Search produce
+              <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" placeholder="Search by produce, details or district" value={filters.q} onChange={(e) => updateFilter("q", e.target.value)} maxLength={80} />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">Buying type
+              <select className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5" value={filters.customerType} onChange={(e) => updateFilter("customerType", e.target.value)}>
+                <option value="retail">Retail</option><option value="wholesale">Wholesale</option>
+              </select>
+            </label>
+            <label className="text-sm font-semibold text-slate-700">Category
+              <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" placeholder="e.g. Vegetables" value={filters.category} onChange={(e) => updateFilter("category", e.target.value)} maxLength={80} />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">District
+              <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" placeholder="e.g. Trincomalee" value={filters.district} onChange={(e) => updateFilter("district", e.target.value)} maxLength={80} />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">Minimum price (Rs.)
+              <input type="number" min="0" step="0.01" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" placeholder="No minimum" value={filters.minPrice} onChange={(e) => updateFilter("minPrice", e.target.value)} />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">Maximum price (Rs.)
+              <input type="number" min="0" step="0.01" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" placeholder="No maximum" value={filters.maxPrice} onChange={(e) => updateFilter("maxPrice", e.target.value)} />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">Minimum available stock
+              <input type="number" min="0" step="0.1" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" placeholder="Any quantity" value={filters.minStock} onChange={(e) => updateFilter("minStock", e.target.value)} />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">Sort by
+              <select className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5" value={filters.sort} onChange={(e) => updateFilter("sort", e.target.value)}>
+                <option value="newest">Recently added</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="freshest">Freshness: ending soonest</option>
+              </select>
+            </label>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button type="submit" disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-700 px-5 py-3 font-bold text-white hover:bg-green-800 disabled:opacity-60"><Search size={17} /> Apply filters</button>
+            <button type="button" onClick={() => { setFilters(initialFilters); loadProducts(initialFilters); }} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-5 py-3 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"><X size={16} /> Clear filters</button>
+          </div>
         </form>
 
         {error && <div role="alert" className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}<button onClick={() => loadProducts()} className="inline-flex items-center gap-1 font-bold"><RefreshCw size={15} /> Retry</button></div>}
