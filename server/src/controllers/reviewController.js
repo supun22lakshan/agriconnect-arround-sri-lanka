@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { Order, Review, User } from "../models/index.js";
+import { notifyUser } from "../utils/notifyUser.js";
 
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
@@ -24,6 +25,7 @@ export const createReview = asyncHandler(async (req, res) => {
       rating,
       comment: comment.trim(),
     });
+    await notifyUser(farmerId, { type: "review", title: "New verified review", message: "A customer left a " + rating + "-star review for your farm.", link: "/dashboard" });
     return res.status(201).json({ success: true, review });
   } catch (error) {
     if (error.code === 11000) return res.status(409).json({ success: false, message: "You have already reviewed this order." });
