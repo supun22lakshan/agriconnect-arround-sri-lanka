@@ -104,11 +104,15 @@ export default function App() {
   }
 
   function toggleCompareProduct(product) {
-    setCompareProducts((current) => {
-      if (current.some((item) => item._id === product._id)) return current.filter((item) => item._id !== product._id);
-      if (current.length >= 3) { setError("You can compare up to three products at a time."); return current; }
-      return [...current, product];
-    });
+    if (compareProducts.some((item) => item._id === product._id)) {
+      setCompareProducts((current) => current.filter((item) => item._id !== product._id));
+      return;
+    }
+    if (compareProducts.length >= 3) {
+      setError("You can compare up to three products at a time.");
+      return;
+    }
+    setCompareProducts((current) => [...current, product]);
   }
 
   async function toggleSavedProduct(product) {
