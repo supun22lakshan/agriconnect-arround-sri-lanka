@@ -11,37 +11,46 @@ function isFresh(product) {
 export const listProducts = asyncHandler(async (req, res) => {
   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
   const limit = Math.min(40, Math.max(1, Number.parseInt(req.query.limit, 10) || 12));
+  const customerType = req.query.customerType || "retail";
+  const sortKey = req.query.sort || "newest";
+  if (!["retail", "wholesale"].includes(customerType)) return res.status(400).json({ success: false, message: "Invalid customer type." });
+  if (!["newest", "price_asc", "price_desc"].includes(sortKey)) return res.status(400).json({ success: false, message: "Invalid sort option." });
+
   const filter = {
     status: "available",
     stockQuantity: { $gt: 0 },
     freshnessDate: { $gt: new Date() },
+    farmer: { $in: await User.find({ role: "farmer", farmerVerification: "verified", isActive: true }).distinct("_id") },
   };
-
   if (req.query.category) filter.category = String(req.query.category).trim();
   if (req.query.district) filter.district = String(req.query.district).trim();
-  if (req.query.farmer && mongoose.isValidObjectId(req.query.farmer)) filter.farmer = req.query.farmer;
-
-  const customerType = req.query.customerType === "wholesale" ? "wholesale" : "retail";
-  const priceField = customerType === "wholesale" ? "wholesalePrice" : "retailPrice";
-  if (req.query.minPrice !== undefined || req.query.maxPrice !== undefined) {
-    filter[priceField] = {};
-    if (req.query.minPrice !== undefined) filter[priceField].$gte = Math.max(0, Number(req.query.minPrice));
-    if (req.query.maxPrice !== undefined) filter[priceField].$lte = Math.max(0, Number(req.query.maxPrice));
+  if (req.query.farmer) {
+    if (!mongoose.isValidObjectId(req.query.farmer)) return res.status(400).json({ success: false, message: "Invalid farmer identifier." });
+    filter.farmer = req.query.farmer;
   }
 
-  const sort = req.query.sort === "price_asc" ? { [priceField]: 1 } :
-    req.query.sort === "price_desc" ? { [priceField]: -1 } : { createdAt: -1 };
+  const priceField = customerType === "wholesale" ? "wholesalePrice" : "retailPrice";
+  if (req.query.minPrice !== undefined || req.query.maxPrice !== undefined) {
+    const min = req.query.minPrice === undefined ? undefined : Number(req.query.minPrice);
+    const max = req.query.maxPrice === undefined ? undefined : Number(req.query.maxPrice);
+    if ((min !== undefined && (!Number.isFinite(min) || min < 0)) || (max !== undefined && (!Number.isFinite(max) || max < 0)) || (min !== undefined && max !== undefined && min > max)) {
+      return res.status(400).json({ success: false, message: "Invalid price range." });
+    }
+    filter[priceField] = {};
+    if (min !== undefined) filter[priceField].$gte = min;
+    if (max !== undefined) filter[priceField].$lte = max;
+  }
 
+  const sort = sortKey === "price_asc" ? { [priceField]: 1 } : sortKey === "price_desc" ? { [priceField]: -1 } : { createdAt: -1 };
   const [products, total] = await Promise.all([
     Product.find(filter).populate("farmer", "name farm.name farm.district farmerVerification").sort(sort).skip((page - 1) * limit).limit(limit).lean(),
     Product.countDocuments(filter),
   ]);
-
-  const visible = products.filter((product) => product.farmer?.farmerVerification === "verified");
-  res.json({ success: true, products: visible, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  res.json({ success: true, products, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
 });
 
 export const getProduct = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid product identifier." });
   const product = await Product.findById(req.params.id).populate("farmer", "name farm.name farm.district farmerVerification");
   if (!product || !isFresh(product) || product.farmer?.farmerVerification !== "verified") {
     return res.status(404).json({ success: false, message: "This product is unavailable." });
@@ -54,18 +63,12 @@ export const createProduct = asyncHandler(async (req, res) => {
   if (!farmer || farmer.role !== "farmer" || farmer.farmerVerification !== "verified") {
     return res.status(403).json({ success: false, message: "Your farmer profile must be verified before publishing products." });
   }
-  if (!req.files?.length) {
-    return res.status(400).json({ success: false, message: "At least one product photo is required." });
-  }
+  if (!req.files?.length) return res.status(400).json({ success: false, message: "At least one product photo is required." });
 
   const uploaded = [];
   try {
     for (const file of req.files) uploaded.push(await uploadImageBuffer(file.buffer));
-    const product = await Product.create({
-      ...req.validatedProduct,
-      farmer: req.user._id,
-      images: uploaded,
-    });
+    const product = await Product.create({ ...req.validatedProduct, farmer: req.user._id, images: uploaded });
     return res.status(201).json({ success: true, product });
   } catch (error) {
     await Promise.allSettled(uploaded.map((image) => deleteImage(image.publicId)));
@@ -74,6 +77,7 @@ export const createProduct = asyncHandler(async (req, res) => {
 });
 
 export const updateProduct = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid product identifier." });
   const product = await Product.findOne({ _id: req.params.id, farmer: req.user._id });
   if (!product) return res.status(404).json({ success: false, message: "Product not found." });
   if (product.status !== "available" || product.freshnessDate <= new Date()) {
@@ -97,6 +101,7 @@ export const updateProduct = asyncHandler(async (req, res) => {
 });
 
 export const hideProduct = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid product identifier." });
   const product = await Product.findOne({ _id: req.params.id, farmer: req.user._id });
   if (!product) return res.status(404).json({ success: false, message: "Product not found." });
   if (product.status !== "available") return res.status(409).json({ success: false, message: "This listing is not active." });
