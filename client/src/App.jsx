@@ -60,7 +60,6 @@ export default function App() {
   const [checkoutProduct, setCheckoutProduct] = useState(null);
   const [pendingCheckout, setPendingCheckout] = useState(null);
   const [savedIds, setSavedIds] = useState([]);
-  const [savedIds, setSavedIds] = useState([]);
 
   async function loadProducts(activeFilters = filters) {
     setLoading(true);
