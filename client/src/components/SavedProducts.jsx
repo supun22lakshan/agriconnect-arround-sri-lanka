@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Heart, Leaf, RefreshCw, Trash2 } from "lucide-react";
-import { fetchSavedProducts, removeSavedProduct } from "../services/savedProductService.js";
+import { ArrowLeft, Heart, Leaf, RefreshCw, Trash2, BellRing } from "lucide-react";
+import { fetchSavedProducts, removeSavedProduct, updateSavedProductAlerts } from "../services/savedProductService.js";
 
 export default function SavedProducts({ onBack, onBrowse }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [removingId, setRemovingId] = useState("");
+  const [updatingAlertsId, setUpdatingAlertsId] = useState("");
 
   async function loadSaved() {
     setLoading(true);
@@ -22,6 +23,20 @@ export default function SavedProducts({ onBack, onBrowse }) {
   }
 
   useEffect(() => { loadSaved(); }, []);
+
+  async function handleAlertChange(entry, key, enabled) {
+    const nextAlerts = { price: entry.alerts?.price ?? true, stock: entry.alerts?.stock ?? true, [key]: enabled };
+    setUpdatingAlertsId(entry.product._id);
+    setError("");
+    try {
+      const result = await updateSavedProductAlerts(entry.product._id, nextAlerts);
+      setItems((current) => current.map((item) => item.product?._id === entry.product._id ? { ...item, alerts: result.alerts } : item));
+    } catch (requestError) {
+      setError(requestError.message || "Could not update alert preferences.");
+    } finally {
+      setUpdatingAlertsId("");
+    }
+  }
 
   async function handleRemove(productId) {
     setRemovingId(productId);
@@ -62,6 +77,11 @@ export default function SavedProducts({ onBack, onBrowse }) {
                 <p className="mt-2 text-sm text-slate-500">{product.district} · {product.stockQuantity} {product.unit} available</p>
                 <p className="mt-3 text-xl font-extrabold text-green-800">Rs. {Number(product.retailPrice).toLocaleString("en-LK")} <span className="text-sm font-medium text-slate-500">/ {product.unit}</span></p>
                 <p className={`mt-3 text-sm font-semibold ${available ? "text-green-700" : "text-amber-700"}`}>{available ? "Currently available" : "No longer available — saved for reference"}</p>
+                <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                  <p className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-800"><BellRing size={15}/> Alert preferences</p>
+                  <label className="flex items-center justify-between gap-3 py-1.5 text-sm text-slate-700"><span>Notify me when price drops</span><input type="checkbox" checked={entry.alerts?.price ?? true} disabled={updatingAlertsId === product._id} onChange={(event) => handleAlertChange(entry, "price", event.target.checked)} className="h-4 w-4 accent-green-700"/></label>
+                  <label className="flex items-center justify-between gap-3 py-1.5 text-sm text-slate-700"><span>Notify me when back in stock</span><input type="checkbox" checked={entry.alerts?.stock ?? true} disabled={updatingAlertsId === product._id} onChange={(event) => handleAlertChange(entry, "stock", event.target.checked)} className="h-4 w-4 accent-green-700"/></label>
+                </div>
                 <div className="mt-5 flex gap-2">
                   <button type="button" onClick={onBrowse} className="flex-1 rounded-lg bg-green-700 px-3 py-2.5 text-sm font-bold text-white hover:bg-green-800">Browse marketplace</button>
                   <button type="button" onClick={() => handleRemove(product._id)} disabled={removingId === product._id} aria-label={`Remove ${product.title} from saved produce`} className="inline-flex items-center justify-center rounded-lg border border-rose-200 px-3 text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 size={17}/></button>
