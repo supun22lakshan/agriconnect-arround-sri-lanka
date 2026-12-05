@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, ClipboardList, RefreshCw, ShieldCheck, Users, XCircle } from "lucide-react";
 import { fetchAdminFarmers, fetchAdminOverview, reviewFarmer } from "../services/adminService.js";
+import NewsManager from "./NewsManager.jsx";
 
 const statuses = ["pending", "verified", "rejected", "all"];
 
@@ -86,7 +87,8 @@ export default function AdminDashboard() {
             </div>
           )}
         </section>
-        <p className="mt-4 text-xs text-slate-500">Verification decisions are restricted to authenticated administrator accounts. NIC format checks are not identity verification.</p>
+        <NewsManager />
+        <p className="mt-4 text-xs text-slate-500">Verification decisions and government notice publishing are restricted to authenticated administrator accounts. NIC format checks are not identity verification.</p>
       </div>
     </main>
   );
