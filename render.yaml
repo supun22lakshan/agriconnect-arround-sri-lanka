@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: agriconnect-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: ML_SERVICE_URL
+        sync: false
+
+  - type: web
+    name: agriconnect-crop-doctor
+    runtime: python
+    plan: free
+    rootDir: ml-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: CLIENT_URL
+        sync: false
+      - key: MAX_UPLOAD_MB
+        value: "8"
+      - key: MODEL_REPO_ID
+        value: amritrajbhagat31/plant-disease-vit
+      - key: MODEL_REVISION
+        value: "78f9620"
+      - key: MODEL_FILENAME
+        value: model_int8.onnx
+      - key: MODEL_LABELS_PATH
+        value: ./app/labels.json
+      - key: MODEL_LABELS_CONFIRMED
+        value: "false"
