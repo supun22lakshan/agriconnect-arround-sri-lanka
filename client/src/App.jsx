@@ -10,6 +10,7 @@ import DistributionCenterMap from "./components/DistributionCenterMap.jsx";
 import CropDoctor from "./components/CropDoctor.jsx";
 import { fetchCurrentUser, logoutAccount } from "./services/authService.js";
 import { fetchProducts } from "./services/productService.js";
+import CustomerOrders from "./components/CustomerOrders.jsx";
 
 const languages = [
   { code: "en", label: "English" },
@@ -19,7 +20,7 @@ const languages = [
 
 const initialFilters = { category: "", district: "", customerType: "retail", sort: "newest" };
 
-function ProductCard({ product, customerType }) {
+function ProductCard({ product, customerType, canOrder, onBuy }) {
   const price = customerType === "wholesale" ? product.wholesalePrice : product.retailPrice;
   return (
     <article className="overflow-hidden rounded-2xl border border-green-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
@@ -48,7 +49,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [user, setUser] = useState(null);
-  const [view, setView] = useState("marketplace");
+  const [view, setView] = useState("marketplace");\n  const [checkoutProduct, setCheckoutProduct] = useState(null);\n  const [pendingCheckout, setPendingCheckout] = useState(null);
 
   async function loadProducts(activeFilters = filters) {
     setLoading(true);
@@ -73,7 +74,7 @@ export default function App() {
 
   function handleAuthSuccess(account) {
     setUser(account);
-    setView(account.role === "admin" ? "admin" : account.role === "farmer" ? "dashboard" : "marketplace");
+    setView(account.role === "admin" ? "admin" : account.role === "farmer" ? "dashboard" : pendingCheckout ? "checkout" : "marketplace");\n    if (account.role === "customer" && pendingCheckout) setCheckoutProduct(pendingCheckout);\n    setPendingCheckout(null);
     i18n.changeLanguage(account.preferredLanguage || "en");
   }
 
@@ -98,7 +99,7 @@ export default function App() {
         </label>
         <nav className="flex flex-wrap items-center gap-2 text-sm">
           <button type="button" onClick={() => setView("marketplace")} className="rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50">Marketplace</button>
-          {user?.role === "admin" && <button type="button" onClick={() => setView("admin")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><LayoutDashboard size={15}/> Admin</button>}
+          {user?.role === "customer" && <button type="button" onClick={() => setView("orders")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><ShoppingBasket size={15}/> My orders</button>}\n          {user?.role === "admin" && <button type="button" onClick={() => setView("admin")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><LayoutDashboard size={15}/> Admin</button>}
           {user?.role === "farmer" && <>
             <button type="button" onClick={() => setView("dashboard")} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-green-900 hover:bg-green-50"><LayoutDashboard size={15}/> Dashboard</button>
             {user.farmerVerification === "verified" && <button type="button" onClick={() => setView("add")} className="inline-flex items-center gap-1 rounded-lg bg-green-700 px-3 py-2 font-semibold text-white hover:bg-green-800"><PlusCircle size={15}/> Add produce</button>}
@@ -107,7 +108,7 @@ export default function App() {
         </nav>
       </header>
 
-      {view === "auth" ? <div className="mx-auto max-w-7xl px-5 py-12"><AuthPanel onSuccess={handleAuthSuccess} onCancel={() => setView("marketplace")} /></div> :
+      {view === "auth" ? <div className="mx-auto max-w-7xl px-5 py-12"><AuthPanel onSuccess={handleAuthSuccess} onCancel={() => { setPendingCheckout(null); setView("marketplace"); }} /></div> :\n       view === "checkout" && user?.role === "customer" ? <CustomerOrders user={user} product={checkoutProduct} onBack={() => { setCheckoutProduct(null); setView("marketplace"); }} /> :\n       view === "orders" && user?.role === "customer" ? <CustomerOrders user={user} onBack={() => setView("marketplace")} /> :
        view === "admin" && user?.role === "admin" ? <AdminDashboard /> :
        view === "dashboard" && user?.role === "farmer" ? (user.farmerVerification === "verified" ? <FarmerDashboard /> : <section className="mx-auto max-w-3xl px-5 py-24 text-center"><div className="rounded-3xl border border-amber-200 bg-amber-50 p-8"><Sprout className="mx-auto text-amber-700" size={38}/><h1 className="mt-4 text-2xl font-extrabold text-amber-950">{user.farmerVerification === "rejected" ? "Farmer verification needs attention" : "Farmer verification pending"}</h1><p className="mt-2 text-amber-900">{user.farmerVerification === "rejected" ? "Your application was not approved. Review the administrator note below and update your submitted details before contacting support." : "Your farmer profile is awaiting administrator verification. Product publishing becomes available after approval."}</p><p className="mt-3 text-sm text-amber-800">Current status: {user.farmerVerification || "pending"}</p>{user.farmerVerificationNote && <p className="mt-3 rounded-xl bg-white/70 p-3 text-left text-sm text-amber-950"><strong>Administrator note:</strong> {user.farmerVerificationNote}</p>}</div></section>) :
        view === "add" && user?.role === "farmer" && user.farmerVerification === "verified" ? <div className="mx-auto max-w-5xl px-5 py-10"><AddProductForm onCreated={() => setView("dashboard")} onCancel={() => setView("dashboard")} /></div> : <>
@@ -149,7 +150,7 @@ export default function App() {
 
         {error && <div role="alert" className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}<button onClick={() => loadProducts()} className="inline-flex items-center gap-1 font-bold"><RefreshCw size={15} /> Retry</button></div>}
         {loading ? <p className="py-16 text-center text-slate-500">Loading fresh produce…</p> :
-          products.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{products.map((product) => <ProductCard key={product._id} product={product} customerType={filters.customerType} />)}</div> :
+          products.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{products.map((product) => <ProductCard key={product._id} product={product} customerType={user?.role === "customer" ? user.customerType : filters.customerType} canOrder={user?.role === "customer"} onBuy={(selected) => { setCheckoutProduct(selected); setView("checkout"); }} />)}</div> :
           <div className="rounded-2xl border border-dashed border-green-200 bg-white/70 px-6 py-16 text-center"><Leaf className="mx-auto text-green-600" size={34} /><h3 className="mt-4 text-xl font-bold text-green-950">No matching products yet</h3><p className="mt-2 text-slate-600">Try another district or category, or check back later.</p></div>
         }
       </section>
