@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Clock3, EyeOff, Leaf, PackageCheck, RefreshCw, Sprout, Truck, XCircle } from "lucide-react";
-import { fetchFarmerOrders, updateOrderStatus } from "../services/orderService.js";
+import { BarChart3, CheckCircle2, Clock3, EyeOff, Leaf, PackageCheck, RefreshCw, Sprout, Truck, Wallet, XCircle } from "lucide-react";
+import { fetchFarmerOrders, fetchFarmerSalesSummary, updateOrderStatus } from "../services/orderService.js";
 import { fetchMyProducts, hideProduct } from "../services/productService.js";
+
+function ShoppingCartIcon() { return <span aria-hidden="true" className="text-green-700">🛒</span>; }
 
 function Metric({ label, value, icon: Icon }) {
   return (
@@ -24,6 +26,10 @@ export default function FarmerDashboard() {
   const [orderError, setOrderError] = useState("");
   const [orderNotice, setOrderNotice] = useState("");
   const [busyOrderId, setBusyOrderId] = useState("");
+  const [sales, setSales] = useState({ totalOrders: 0, activeOrders: 0, completedOrders: 0, cancelledOrders: 0, orderValue: 0, completedOrderValue: 0, paidRevenue: 0, pendingPaymentValue: 0 });
+  const [monthlySales, setMonthlySales] = useState([]);
+  const [salesLoading, setSalesLoading] = useState(true);
+  const [salesError, setSalesError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,7 +57,21 @@ export default function FarmerDashboard() {
     }
   }, []);
 
-  useEffect(() => { load(); loadOrders(); }, [load, loadOrders]);
+  const loadSales = useCallback(async () => {
+    setSalesLoading(true);
+    setSalesError("");
+    try {
+      const result = await fetchFarmerSalesSummary();
+      setSales(result.summary || {});
+      setMonthlySales(result.monthly || []);
+    } catch (requestError) {
+      setSalesError(requestError.message || "Could not load sales summary.");
+    } finally {
+      setSalesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); loadOrders(); loadSales(); }, [load, loadOrders, loadSales]);
 
   async function handleOrderStatus(orderId, status) {
     setBusyOrderId(orderId);
@@ -60,8 +80,7 @@ export default function FarmerDashboard() {
     try {
       await updateOrderStatus(orderId, status);
       setOrderNotice(status === "cancelled" ? "Order cancelled. Eligible stock has been returned." : status === "confirmed" ? "Order confirmed." : status === "ready_for_pickup" ? "Order marked ready for farm pickup." : "Order marked as dispatched.");
-      await loadOrders();
-      await load();
+      await Promise.all([loadOrders(), load(), loadSales()]);
     } catch (requestError) {
       setOrderError(requestError.message || "Could not update this order.");
     } finally {
@@ -102,10 +121,39 @@ export default function FarmerDashboard() {
           <Metric label="Expired listings" value={data.summary.expired} icon={RefreshCw} />
         </section>
 
+        <section className="mt-8">
+          <div className="mb-4 flex items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-green-700">Business insights</p><h2 className="mt-1 text-2xl font-extrabold text-green-950">Sales & revenue overview</h2><p className="mt-1 text-sm text-slate-600">Based on orders linked to your farmer account.</p></div><button type="button" onClick={loadSales} disabled={salesLoading} className="inline-flex items-center gap-2 rounded-lg border border-green-200 bg-white px-3 py-2 text-sm font-semibold text-green-800 disabled:opacity-60"><RefreshCw size={15}/> Refresh analytics</button></div>
+          {salesError && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{salesError}</p>}
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm"><div className="flex items-center justify-between text-sm font-medium text-slate-500">Total orders <ShoppingCartIcon/></div><p className="mt-3 text-3xl font-extrabold text-green-950">{salesLoading?"—":sales.totalOrders ?? 0}</p><p className="mt-1 text-xs text-slate-500">{sales.activeOrders ?? 0} currently active</p></div>
+            <div className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm"><div className="flex items-center justify-between text-sm font-medium text-slate-500">Completed orders <CheckCircle2 size={19} className="text-green-700"/></div><p className="mt-3 text-3xl font-extrabold text-green-950">{salesLoading?"—":sales.completedOrders ?? 0}</p><p className="mt-1 text-xs text-slate-500">{sales.cancelledOrders ?? 0} cancelled</p></div>
+            <div className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm"><div className="flex items-center justify-between text-sm font-medium text-slate-500">Completed order value <BarChart3 size={19} className="text-green-700"/></div><p className="mt-3 text-2xl font-extrabold text-green-950">Rs. {salesLoading?"—":Number(sales.completedOrderValue || 0).toLocaleString("en-LK",{maximumFractionDigits:2})}</p><p className="mt-1 text-xs text-slate-500">Value of customer-confirmed completed orders</p></div>
+            <div className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm"><div className="flex items-center justify-between text-sm font-medium text-slate-500">Payments recorded <Wallet size={19} className="text-green-700"/></div><p className="mt-3 text-2xl font-extrabold text-green-950">Rs. {salesLoading?"—":Number(sales.paidRevenue || 0).toLocaleString("en-LK",{maximumFractionDigits:2})}</p><p className="mt-1 text-xs text-slate-500">Only orders marked as paid</p></div>
+          </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+            <div className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm">
+              <div className="flex items-center gap-2"><BarChart3 size={19} className="text-green-700"/><h3 className="font-bold text-green-950">Completed sales · Last 6 months</h3></div>
+              {salesLoading ? <p className="py-8 text-center text-sm text-slate-500">Loading sales data…</p> : <div className="mt-5 space-y-4">
+                {Array.from({length:6},(_,index)=>{const date=new Date();date.setDate(1);date.setMonth(date.getMonth()-(5-index));const key=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}`;const row=monthlySales.find(entry=>entry.month===key);const max=Math.max(1,...monthlySales.map(entry=>Number(entry.value||0)));return <div key={key} className="grid grid-cols-[76px_1fr_auto] items-center gap-3 text-sm"><span className="text-slate-500">{date.toLocaleDateString("en",{month:"short",year:"2-digit"})}</span><div className="h-3 overflow-hidden rounded-full bg-green-50"><div className="h-full rounded-full bg-green-600" style={{width:`${Math.min(100,Number(row?.value||0)/max*100)}%`}}/></div><strong className="text-xs tabular-nums text-slate-700">Rs. {Number(row?.value||0).toLocaleString("en-LK",{maximumFractionDigits:0})}</strong></div>;})}
+              </div>}
+              <p className="mt-4 text-xs text-slate-500">Monthly values include completed orders created in each month.</p>
+            </div>
+            <div className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm">
+              <h3 className="font-bold text-green-950">Order value & payments</h3>
+              <div className="mt-5 space-y-4">
+                <div><p className="text-sm text-slate-500">Non-cancelled order value</p><p className="mt-1 text-xl font-extrabold text-slate-900">Rs. {Number(sales.orderValue||0).toLocaleString("en-LK",{maximumFractionDigits:2})}</p></div>
+                <div className="border-t border-slate-100 pt-4"><p className="text-sm text-slate-500">Payment pending</p><p className="mt-1 text-xl font-extrabold text-amber-700">Rs. {Number(sales.pendingPaymentValue||0).toLocaleString("en-LK",{maximumFractionDigits:2})}</p></div>
+                <div className="border-t border-slate-100 pt-4"><p className="text-sm text-slate-500">Cancelled orders</p><p className="mt-1 text-xl font-extrabold text-slate-900">{sales.cancelledOrders ?? 0}</p></div>
+              </div>
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-slate-500">Note: Order value is not the same as money received. Payments are counted as revenue only when the payment status is recorded as paid. Cash collection is not automatically verified in this version.</p>
+        </section>
+
         <section className="mt-8 overflow-hidden rounded-2xl border border-green-100 bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-green-100 px-5 py-4">
             <div><p className="text-xs font-bold uppercase tracking-widest text-green-700">Sales workspace</p><h2 className="mt-1 text-xl font-extrabold text-green-950">Incoming orders</h2></div>
-            <button type="button" onClick={loadOrders} disabled={ordersLoading} className="inline-flex items-center gap-2 rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-800 disabled:opacity-60"><RefreshCw size={15}/> Refresh orders</button>
+            <button type="button" onClick={() => { loadOrders(); loadSales(); }} disabled={ordersLoading || salesLoading} className="inline-flex items-center gap-2 rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-800 disabled:opacity-60"><RefreshCw size={15}/> Refresh orders</button>
           </div>
           {orderError && <p role="alert" className="mx-5 mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{orderError}</p>}
           {orderNotice && <p role="status" className="mx-5 mt-4 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">{orderNotice}</p>}
