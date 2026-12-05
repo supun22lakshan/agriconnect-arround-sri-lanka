@@ -162,13 +162,22 @@ export default function App() {
        view === "admin" && user?.role === "admin" ? <AdminDashboard /> :
        view === "dashboard" && user?.role === "farmer" ? (user.farmerVerification === "verified" ? <FarmerDashboard user={user} /> : <section className="mx-auto max-w-3xl px-5 py-24 text-center"><div className="rounded-3xl border border-amber-200 bg-amber-50 p-8"><Sprout className="mx-auto text-amber-700" size={38}/><h1 className="mt-4 text-2xl font-extrabold text-amber-950">{user.farmerVerification === "rejected" ? "Farmer verification needs attention" : "Farmer verification pending"}</h1><p className="mt-2 text-amber-900">{user.farmerVerification === "rejected" ? "Your application was not approved. Review the administrator note below and update your submitted details before contacting support." : "Your farmer profile is awaiting administrator verification. Product publishing becomes available after approval."}</p><p className="mt-3 text-sm text-amber-800">Current status: {user.farmerVerification || "pending"}</p>{user.farmerVerificationNote && <p className="mt-3 rounded-xl bg-white/70 p-3 text-left text-sm text-amber-950"><strong>Administrator note:</strong> {user.farmerVerificationNote}</p>}</div></section>) :
        view === "add" && user?.role === "farmer" && user.farmerVerification === "verified" ? <div className="mx-auto max-w-5xl px-5 py-10"><AddProductForm onCreated={() => setView("dashboard")} onCancel={() => setView("dashboard")} /></div> : <>
-      <section className="relative isolate overflow-hidden bg-green-950 px-5 py-20 text-white sm:py-28">
-        <div className="absolute inset-0 -z-10 opacity-20" style={{ backgroundImage: "radial-gradient(circle at 20% 20%, #facc15 0, transparent 28%), radial-gradient(circle at 80% 80%, #4ade80 0, transparent 30%)" }} />
-        <div className="mx-auto max-w-6xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm"><Leaf size={16} /> {t("welcome.eyebrow")}</span>
-          <h1 className="mt-7 max-w-3xl text-4xl font-extrabold tracking-tight sm:text-6xl">{t("welcome.title")}</h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-green-50/85">{t("welcome.description")}</p>
-          <a href="#marketplace" className="mt-9 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3 font-bold text-green-950 shadow-lg transition hover:bg-amber-300"><ShoppingBasket size={18} /> Explore marketplace</a>
+      <section className="hero-section relative isolate overflow-hidden px-5 py-16 text-white sm:py-20 lg:py-24">
+        <div className="hero-glow" aria-hidden="true" />
+        <div className="hero-inner mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[1fr_1.05fr]">
+          <div className="hero-copy relative z-10">
+            <span className="hero-eyebrow inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm"><Leaf size={16} /> {t("welcome.eyebrow")}</span>
+            <h1 className="mt-7 max-w-3xl text-4xl font-extrabold tracking-tight sm:text-6xl">{t("welcome.title")}</h1>
+            <p className="mt-6 max-w-2xl text-lg leading-8 text-green-50/85">{t("welcome.description")}</p>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <a href="#marketplace" className="hero-cta inline-flex items-center gap-2 rounded-xl px-6 py-3 font-bold"><ShoppingBasket size={18} /> Explore marketplace</a>
+              <span className="hero-trust inline-flex items-center gap-2 text-sm"><Sprout size={17}/> Connecting local growers islandwide</span>
+            </div>
+          </div>
+          <div className="hero-art-wrap relative">
+            <img className="hero-art" src="/agri-harvest-scene.svg" alt="Illustration of a Sri Lankan farmer with a fresh harvest from local farms" fetchPriority="high" />
+            <div className="hero-art-caption"><span className="hero-caption-icon"><Sprout size={18}/></span><span><strong>Fresh from local farms</strong><small>Better connections. Fairer opportunities.</small></span></div>
+          </div>
         </div>
       </section>
 
