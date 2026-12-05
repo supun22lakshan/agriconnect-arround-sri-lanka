@@ -117,7 +117,7 @@ export const checkoutWinningBid = asyncHandler(async (req, res) => {
       if (!farmer) { const error = new Error("The farmer is not currently verified."); error.status = 409; throw error; }
       const updated = await Product.findOneAndUpdate(
         { _id: product._id, status: "available", freshnessDate: { $gt: new Date() }, stockQuantity: { $gte: lot.quantity } },
-        [{ $set: { stockQuantity: { $subtract: ["$stockQuantity", lot.quantity] }, status: { $cond: [{ $eq: [{ $subtract: ["$stockQuantity", lot.quantity] }, 0] }, "sold_out", "available"] } } ],
+        [{ $set: { stockQuantity: { $subtract: ["$stockQuantity", lot.quantity] }, status: { $cond: [{ $eq: [{ $subtract: ["$stockQuantity", lot.quantity] }, 0] }, "sold_out", "available"] } } }],
         { new: true, session, updatePipeline: true },
       );
       if (!updated) { const error = new Error("Stock changed during checkout. Refresh and contact the farmer."); error.status = 409; throw error; }
