@@ -220,6 +220,7 @@ export const listMyProducts = asyncHandler(async (req, res) => {
       total,
       available: await Product.countDocuments({ farmer: req.user._id, status: "available", stockQuantity: { $gt: 0 }, freshnessDate: { $gt: new Date() } }),
       hidden: await Product.countDocuments({ farmer: req.user._id, status: "hidden" }),
+      lowStock: await Product.countDocuments({ farmer: req.user._id, status: { $in: ["available", "sold_out"] }, freshnessDate: { $gt: new Date() }, $expr: { $lte: ["$stockQuantity", { $ifNull: ["$lowStockThreshold", 5] }] } }),
       expired: await Product.countDocuments({ farmer: req.user._id, freshnessDate: { $lte: new Date() } }),
     },
     pagination: { page, limit, total, pages: Math.ceil(total / limit) },
