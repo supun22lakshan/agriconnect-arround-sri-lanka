@@ -15,7 +15,9 @@ Registration accepts `role=farmer` with farm name, district and province, or `ro
 
 ## Marketplace products
 - `GET /products` — list available, in-stock, unexpired products from verified farmers, including each farmer’s average verified-order rating and review count.
-  - Query: `page`, `limit`, `category`, `district`, `farmer`, `customerType=retail|wholesale`, `minPrice`, `maxPrice`, `sort=newest|price_asc|price_desc`.
+  - Query: `page`, `limit`, `q` (search title, description, category or district; max 80 characters), `category` (case-insensitive exact match), `district` (case-insensitive partial match), `farmer`, `customerType=retail|wholesale`, `minPrice`, `maxPrice`, `minStock`, `sort=newest|price_asc|price_desc|freshest`.
+  - Search text is escaped before building regular expressions. Price ranges and minimum stock are validated; page size is capped at 40. The `freshest` sort shows products with the nearest freshness date first.
+  - Each result includes the farmer's verified-order review average and count. The frontend labels farmers with at least three reviews and a 4.5+ average as “Highly rated farmer”; this is a transparent review-based signal, not an AI-generated or personalized recommendation.
 - `GET /products/mine` — farmer-only paginated listing inventory, including hidden and expired listings; optional `page`, `limit`, `status` filters and summary counts.
 - `GET /products/:id` — retrieve one available product.
 - `POST /products` — farmer-only listing creation. Multipart form fields plus one or more `images` files (JPG, PNG or WebP; max 5 files, 5 MB each). Farmer profile must be verified.
