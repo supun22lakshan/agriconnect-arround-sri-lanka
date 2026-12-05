@@ -13,6 +13,7 @@ import orderRoutes from "./routes/orderRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import bidRoutes from "./routes/bidRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import savedProductRoutes from "./routes/savedProductRoutes.js";
 
 const app = express();
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173").split(",").map((value) => value.trim());
@@ -34,6 +35,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/bids", bidRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/saved-products", savedProductRoutes);
 
 app.use((_req, res) => res.status(404).json({ success: false, message: "Route not found." }));
 app.use((error, _req, res, _next) => {
