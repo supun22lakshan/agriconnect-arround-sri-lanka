@@ -15,7 +15,7 @@ export const createProductSchema = z.object({
   freshnessDate: z.coerce.date().refine((date) => date.getTime() > Date.now(), "Freshness date must be in the future."),
 });
 
-export const updateProductSchema = createProductSchema.partial().extend({
+export const updateProductSchema = createProductSchema.omit({ stockQuantity: true }).partial().extend({
   status: z.enum(["available", "hidden"]).optional(),
 });
 
