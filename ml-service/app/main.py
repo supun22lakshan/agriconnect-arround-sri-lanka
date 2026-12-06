@@ -29,11 +29,19 @@ app.add_middleware(
 @app.get("/health")
 def health():
     crop_model.load()
+    if crop_model.ready:
+        model_status = "ready"
+    elif os.getenv("MODEL_LABELS_CONFIRMED", "false").lower() != "true":
+        model_status = "disabled_unverified"
+    else:
+        model_status = "load_failed"
+
     return {
         "success": True,
         "service": "AgriConnect ML API",
         "model_ready": crop_model.ready,
-        "model_status": "ready" if crop_model.ready else "not_configured",
+        "model_status": model_status,
+        "model_message": crop_model.error,
         "max_upload_mb": MAX_UPLOAD_MB,
     }
 
