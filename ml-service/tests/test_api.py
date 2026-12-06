@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from PIL import Image
 from starlette.datastructures import Headers, UploadFile
 
-from app.main import diagnose_crop
+from app.main import diagnose_crop, health
 
 
 def make_upload(image_bytes: bytes, content_type: str = "image/jpeg") -> UploadFile:
@@ -25,6 +25,40 @@ def make_image_bytes(size=(256, 256), image_format="JPEG") -> bytes:
 
 
 class CropDiagnosisApiTests(unittest.TestCase):
+    def test_health_reports_unverified_model_gate(self):
+        with (
+            patch("app.main.crop_model.load"),
+            patch("app.main.crop_model.ready", False),
+            patch("app.main.crop_model.error", "Model label order has not been confirmed."),
+            patch("app.main.os.getenv", side_effect=lambda key, default=None: "false" if key == "MODEL_LABELS_CONFIRMED" else default),
+        ):
+            result = health()
+        self.assertTrue(result["success"])
+        self.assertFalse(result["model_ready"])
+        self.assertEqual(result["model_status"], "disabled_unverified")
+        self.assertIn("label order", result["model_message"])
+
+    def test_health_reports_ready_model(self):
+        with (
+            patch("app.main.crop_model.load"),
+            patch("app.main.crop_model.ready", True),
+            patch("app.main.crop_model.error", None),
+        ):
+            result = health()
+        self.assertEqual(result["model_status"], "ready")
+        self.assertIsNone(result["model_message"])
+
+    def test_health_reports_load_failure_after_gate_is_enabled(self):
+        with (
+            patch("app.main.crop_model.load"),
+            patch("app.main.crop_model.ready", False),
+            patch("app.main.crop_model.error", "Could not load crop model: RuntimeError"),
+            patch("app.main.os.getenv", side_effect=lambda key, default=None: "true" if key == "MODEL_LABELS_CONFIRMED" else default),
+        ):
+            result = health()
+        self.assertEqual(result["model_status"], "load_failed")
+        self.assertIn("RuntimeError", result["model_message"])
+
     def test_rejects_unsupported_content_type(self):
         upload = make_upload(b"not-an-image", "application/pdf")
         with self.assertRaises(HTTPException) as context:
