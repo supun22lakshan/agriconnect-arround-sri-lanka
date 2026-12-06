@@ -1,7 +1,7 @@
 import asyncio
 import unittest
 from io import BytesIO
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 from fastapi import HTTPException
 from PIL import Image
@@ -28,7 +28,7 @@ class CropDiagnosisApiTests(unittest.TestCase):
     def test_health_reports_unverified_model_gate(self):
         with (
             patch("app.main.crop_model.load"),
-            patch("app.main.crop_model.ready", False),
+            patch("app.model.CropModel.ready", new_callable=PropertyMock, return_value=False),
             patch("app.main.crop_model.error", "Model label order has not been confirmed."),
             patch("app.main.os.getenv", side_effect=lambda key, default=None: "false" if key == "MODEL_LABELS_CONFIRMED" else default),
         ):
@@ -41,7 +41,7 @@ class CropDiagnosisApiTests(unittest.TestCase):
     def test_health_reports_ready_model(self):
         with (
             patch("app.main.crop_model.load"),
-            patch("app.main.crop_model.ready", True),
+            patch("app.model.CropModel.ready", new_callable=PropertyMock, return_value=True),
             patch("app.main.crop_model.error", None),
         ):
             result = health()
@@ -51,7 +51,7 @@ class CropDiagnosisApiTests(unittest.TestCase):
     def test_health_reports_load_failure_after_gate_is_enabled(self):
         with (
             patch("app.main.crop_model.load"),
-            patch("app.main.crop_model.ready", False),
+            patch("app.model.CropModel.ready", new_callable=PropertyMock, return_value=False),
             patch("app.main.crop_model.error", "Could not load crop model: RuntimeError"),
             patch("app.main.os.getenv", side_effect=lambda key, default=None: "true" if key == "MODEL_LABELS_CONFIRMED" else default),
         ):
