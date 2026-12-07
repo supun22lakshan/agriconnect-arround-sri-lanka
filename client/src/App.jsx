@@ -175,8 +175,8 @@ export default function App() {
             </div>
           </div>
           <div className="hero-art-wrap relative">
-            <img className="hero-art" src="https://images.pexels.com/photos/4975353/pexels-photo-4975353.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Farmer holding a basket filled with freshly harvested vegetables in a garden" fetchPriority="high" decoding="async" />
-            <div className="hero-art-caption"><span className="hero-caption-icon"><Sprout size={18}/></span><span><strong>Fresh from local farms</strong><small>Better connections. Fairer opportunities.</small><a className="hero-photo-credit" href="https://www.pexels.com/photo/farmer-holding-basket-with-fresh-harvest-of-fruits-and-vegetables-4975353/" target="_blank" rel="noreferrer">Photo by Gustavo Fring / Pexels</a></span></div>
+            <img className="hero-art" src="/agri-farmer-hero.png.png" alt="Sri Lankan farmer holding a basket of freshly harvested vegetables in a green farm" fetchPriority="high" decoding="async" />
+            <div className="hero-art-caption"><span className="hero-caption-icon"><Sprout size={18}/></span><span><strong>Fresh from local farms</strong><small>Better connections. Fairer opportunities.</small></span></div>
           </div>
         </div>
       </section>
