@@ -69,7 +69,7 @@ export const updateSavedProductAlerts = asyncHandler(async (req, res) => {
   const saved = await SavedProduct.findOneAndUpdate(
     { customer: req.user._id, product: productId },
     { $set: { priceAlertEnabled: price, stockAlertEnabled: stock } },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   ).lean();
   if (!saved) return res.status(404).json({ success: false, message: "Saved product not found." });
   res.json({ success: true, alerts: { price: saved.priceAlertEnabled, stock: saved.stockAlertEnabled } });
