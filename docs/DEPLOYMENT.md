@@ -36,7 +36,6 @@ Configure these privately in the Render API service:
 - `NODE_ENV=production`
 - `MONGODB_URI`: MongoDB Atlas connection string. Use a deployment that supports transactions (Atlas replica set) because order and auction checkout use MongoDB transactions.
 - `JWT_ACCESS_SECRET`: a unique, randomly generated secret with at least 32 characters.
-- `JWT_REFRESH_SECRET`: a separate, unique, randomly generated secret with at least 32 characters; do not reuse the access-token secret.
 - `CLIENT_URL`: exact frontend origin(s), comma-separated if more than one is intentionally allowed. Do not include paths.
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`: required for image uploads.
 - `ML_SERVICE_URL`: the public ML service origin if the backend integration needs it.
@@ -79,7 +78,7 @@ Run these checks against staging whenever possible, and repeat the critical avai
 
 - [ ] Frontend loads over HTTPS and can reach the API.
 - [ ] `/api/health` returns success.
-- [ ] Registration, login, logout and session restoration work with secure cookies.
+- [ ] Registration, login, logout and session restoration work with the signed access-token cookie.
 - [ ] Farmer registration remains pending until an administrator verifies the account.
 - [ ] Verified farmer can upload an image and publish a listing.
 - [ ] Customer can filter listings, save produce and create a test order.
