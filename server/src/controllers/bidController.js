@@ -64,7 +64,7 @@ export const placeBid = asyncHandler(async (req, res) => {
   const updated = await BidLot.findOneAndUpdate(
     { _id: lot._id, status: "live", startsAt: { $lte: now }, endsAt: { $gt: now }, currentPrice: lot.currentPrice },
     { $set: { currentPrice: amount, highestBidder: req.user._id }, $push: { bids: { bidder: req.user._id, amount, placedAt: now } } },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   ).select(publicFields).populate("highestBidder", "name").lean();
   if (!updated) return res.status(409).json({ success: false, message: "Another bid was placed first. Refresh the auction and try again." });
   await notifyUser(lot.farmer, { type: "bid", title: "New auction bid", message: "A customer placed a new bid of Rs. " + amount.toLocaleString("en-LK") + ".", link: "/#live-bidding" });
@@ -76,7 +76,7 @@ export const cancelBidLot = asyncHandler(async (req, res) => {
   const lot = await BidLot.findOneAndUpdate(
     { _id: req.params.id, farmer: req.user._id, status: { $in: ["scheduled", "live"] }, bids: { $size: 0 } },
     { $set: { status: "cancelled" } },
-    { new: true },
+    { returnDocument: "after" },
   ).select(publicFields);
   if (!lot) return res.status(409).json({ success: false, message: "Only your auction with no bids can be cancelled." });
   res.json({ success: true, lot });
@@ -93,7 +93,7 @@ export const awardBidLot = asyncHandler(async (req, res) => {
   await BidLot.updateOne({ _id: req.params.id, status: { $in: ["scheduled", "live"] }, endsAt: { $lte: new Date() } }, { $set: { status: "ended" } });
   const lot = await BidLot.findOneAndUpdate(
     { _id: req.params.id, farmer: req.user._id, status: "ended", highestBidder: { $ne: null }, awardedAt: null, winnerOrder: null },
-    { $set: { awardedAt: new Date() } }, { new: true },
+    { $set: { awardedAt: new Date() } }, { returnDocument: "after" },
   ).select(publicFields).populate("highestBidder", "name");
   if (!lot) return res.status(409).json({ success: false, message: "Only the owner can confirm an ended auction that has bids and has not already been awarded." });
   res.json({ success: true, lot, message: "Winner confirmed. The highest bidder can now create the order." });
@@ -120,7 +120,7 @@ export const checkoutWinningBid = asyncHandler(async (req, res) => {
       const updated = await Product.findOneAndUpdate(
         { _id: product._id, status: "available", freshnessDate: { $gt: new Date() }, stockQuantity: { $gte: lot.quantity } },
         [{ $set: { stockQuantity: { $subtract: ["$stockQuantity", lot.quantity] }, status: { $cond: [{ $eq: [{ $subtract: ["$stockQuantity", lot.quantity] }, 0] }, "sold_out", "available"] } } }],
-        { new: true, session, updatePipeline: true },
+        { returnDocument: "after", session, updatePipeline: true },
       );
       if (!updated) { const error = new Error("Stock changed during checkout. Refresh and contact the farmer."); error.status = 409; throw error; }
       const [order] = await Order.create([{
