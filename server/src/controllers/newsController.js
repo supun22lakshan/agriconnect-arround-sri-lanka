@@ -66,7 +66,7 @@ export async function updateNews(req, res, next) {
         publishedAt: new Date(req.body.publishedAt), expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
         languages: req.body.languages || {}, isPublished: req.body.isPublished === true,
       },
-    }, { new: true, runValidators: true });
+    }, { returnDocument: "after", runValidators: true });
     if (!item) return res.status(404).json({ success: false, message: "Notice not found." });
     res.json({ success: true, item });
   } catch (error) { next(error); }

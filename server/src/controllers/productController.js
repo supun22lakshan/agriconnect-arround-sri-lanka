@@ -192,7 +192,7 @@ export const updateProductInventory = asyncHandler(async (req, res) => {
   const updated = await Product.findOneAndUpdate(
     { _id: current._id, farmer: req.user._id, stockQuantity: previousQuantity },
     update,
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   if (!updated) return res.status(409).json({ success: false, message: "Stock was changed in another request. Refresh and try again." });
   if (previousQuantity <= 0 && stockQuantity > 0 && updated.status === "available") {

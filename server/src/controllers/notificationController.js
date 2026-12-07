@@ -19,7 +19,7 @@ export const markNotificationRead = asyncHandler(async (req, res) => {
   const notification = await Notification.findOneAndUpdate(
     { _id: req.params.id, user: req.user._id, readAt: null },
     { $set: { readAt: new Date() } },
-    { new: true },
+    { returnDocument: "after" },
   ).lean();
   if (!notification) {
     const exists = await Notification.exists({ _id: req.params.id, user: req.user._id });

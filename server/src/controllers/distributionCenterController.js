@@ -63,7 +63,7 @@ export async function updateCenter(req, res, next) {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid center identifier." });
     const errors = validateCenter(req.body);
     if (errors.length) return res.status(400).json({ success: false, message: errors.join(" ") });
-    const center = await DistributionCenter.findByIdAndUpdate(req.params.id, { $set: centerPayload(req.body) }, { new: true, runValidators: true });
+    const center = await DistributionCenter.findByIdAndUpdate(req.params.id, { $set: centerPayload(req.body) }, { returnDocument: "after", runValidators: true });
     if (!center) return res.status(404).json({ success: false, message: "Center not found." });
     res.json({ success: true, center });
   } catch (error) { next(error); }
@@ -72,7 +72,7 @@ export async function updateCenter(req, res, next) {
 export async function archiveCenter(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid center identifier." });
-    const center = await DistributionCenter.findByIdAndUpdate(req.params.id, { $set: { isActive: false } }, { new: true });
+    const center = await DistributionCenter.findByIdAndUpdate(req.params.id, { $set: { isActive: false } }, { returnDocument: "after" });
     if (!center) return res.status(404).json({ success: false, message: "Center not found." });
     res.json({ success: true, message: "Center archived." });
   } catch (error) { next(error); }

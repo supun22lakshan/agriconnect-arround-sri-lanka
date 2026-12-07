@@ -50,7 +50,7 @@ export async function updateFarmerVerification(req, res, next) {
     const farmer = await User.findOneAndUpdate(
       { _id: id, role: "farmer" },
       { $set: { farmerVerification: status, farmerVerificationNote: note.trim(), farmerVerifiedAt: new Date(), farmerVerifiedBy: req.user._id }, $push: { farmerVerificationHistory: { status, note: note.trim(), reviewedAt: new Date(), reviewedBy: req.user._id } } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).select(safeFarmerFields).lean();
     if (!farmer) return res.status(404).json({ success: false, message: "Farmer account not found." });
     await notifyUser(farmer._id, { type: "verification", title: "Farmer verification updated", message: status === "verified" ? "Your farmer account has been verified. You can now publish produce." : "Your farmer verification was not approved. Please review the administrator note.", link: "/dashboard" });
