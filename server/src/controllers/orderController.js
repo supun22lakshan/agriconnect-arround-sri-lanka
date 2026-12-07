@@ -62,7 +62,7 @@ export const createOrder = asyncHandler(async (req, res) => {
       const updated = await Product.findOneAndUpdate(
         { _id: product._id, status: "available", freshnessDate: { $gt: new Date() }, stockQuantity: { $gte: quantity } },
         [{ $set: { stockQuantity: { $subtract: ["$stockQuantity", quantity] }, status: { $cond: [{ $eq: [{ $subtract: ["$stockQuantity", quantity] }, 0] }, "sold_out", "available"] } } }],
-        { new: true, session, updatePipeline: true },
+        { returnDocument: "after", session, updatePipeline: true },
       );
       if (!updated) {
         const error = new Error("Stock changed while placing the order. Please refresh and try again.");
@@ -204,7 +204,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
     const updated = await Order.findOneAndUpdate(
       { _id: order._id, status: order.status },
       { $set: { status, ...(status === "completed" ? { completedAt: new Date() } : {}) }, $push: { statusHistory: { status, actorRole: req.user.role, note: status === "completed" ? "Customer confirmed receipt" : status === "confirmed" ? "Farmer confirmed order" : status === "in_transit" ? "Order dispatched" : "Order ready for pickup" } } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
     if (!updated) return res.status(409).json({ success: false, message: "Order status changed. Refresh and try again." });
   }
