@@ -214,3 +214,66 @@ a { text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* Consistent finishing details across marketplace, dashboards and admin views */
+.app-shell {
+  --agri-radius-card: 20px;
+  --agri-shadow-card: 0 10px 30px rgba(22, 57, 34, .065);
+}
+.app-shell button:not(.auth-tabs button),
+.app-shell a,
+.app-shell input,
+.app-shell select,
+.app-shell textarea {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.app-shell button:focus-visible,
+.app-shell a:focus-visible,
+.app-shell input:focus-visible,
+.app-shell select:focus-visible,
+.app-shell textarea:focus-visible {
+  outline: 3px solid rgba(213, 169, 67, .62);
+  outline-offset: 3px;
+}
+.app-shell :where(section, article, [role="dialog"]) {
+  scroll-margin-top: 104px;
+}
+.app-shell :where(.rounded-2xl, .rounded-3xl) {
+  border-color: var(--agri-line);
+}
+.app-shell :where(table) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.app-shell :where(th) {
+  color: #496451;
+  font-weight: 750;
+}
+.app-shell :where(td, th) {
+  padding-top: .8rem;
+  padding-bottom: .8rem;
+}
+.app-shell :where(button:disabled) {
+  cursor: not-allowed;
+  opacity: .58;
+  transform: none;
+}
+.app-shell :where(img) {
+  max-width: 100%;
+}
+.app-shell :where(.hero-art) {
+  aspect-ratio: 1.28;
+  object-fit: cover;
+  object-position: center 48%;
+}
+@media (max-width: 760px) {
+  .app-shell :where(section, article) { scroll-margin-top: 24px; }
+  .app-shell :where(table) { font-size: .875rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .app-shell *::before, .app-shell *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
