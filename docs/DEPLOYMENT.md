@@ -14,7 +14,7 @@ For Vercel, import the repository, set the project root to `client`, use `npm in
 | API (Render Web Service) | `server` | `npm install` | `npm start` |
 | Crop Doctor (Render Web Service) | `ml-service` | `pip install -r requirements.txt` | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
 
-Use Node.js 20.19.0 or newer for the API (required by Mongoose 9). The repository's Render Blueprint defines the API and Crop Doctor service configuration; confirm that each Render service is linked to the intended production branch and that its latest deployment completed successfully. A GitHub merge alone does not prove that a Render deployment or environment-variable update succeeded.
+The Render Blueprint pins the API to Node.js 24.22.1. The package engine range allows Node.js 20.19.0 through 24.x (required by Mongoose 9) and deliberately sets an upper bound to avoid unexpected major-version changes. The repository's Render Blueprint defines the API and Crop Doctor service configuration; confirm that each Render service is linked to the intended production branch and that its latest deployment completed successfully. A GitHub merge alone does not prove that a Render deployment or environment-variable update succeeded.
 
 ## 2. Frontend environment variables
 
