@@ -113,3 +113,104 @@ button { cursor: pointer; }
   .hero-art { aspect-ratio:1.2; border-radius:20px; }
   .hero-art-caption { left:10px; bottom:10px; padding:9px 11px; }
 }
+
+
+/* AgriConnect design system refresh */
+:root {
+  color-scheme: light;
+  --agri-ink: #173526;
+  --agri-muted: #68796d;
+  --agri-green: #17643b;
+  --agri-green-dark: #10452d;
+  --agri-line: #e4ece3;
+  --agri-surface: #ffffff;
+  --agri-canvas: #f5f8f3;
+  --agri-gold: #e6bd63;
+}
+body {
+  color: var(--agri-ink);
+  background: var(--agri-canvas);
+  letter-spacing: -0.008em;
+}
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button, a { transition: color .18s ease, background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+a { text-underline-offset: 3px; }
+:focus-visible { outline-color: #d7a943; }
+.app-shell { overflow-x: clip; }
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid rgba(222, 233, 222, .88);
+  background: rgba(255,255,255,.94);
+  box-shadow: 0 5px 24px rgba(25, 55, 35, .045);
+  backdrop-filter: blur(18px);
+}
+.app-header > a:first-child { color: var(--agri-green-dark); letter-spacing: -.045em; }
+.app-header nav button, .app-header nav a { border-radius: 11px; }
+.app-header nav button:hover, .app-header nav a:hover { background: #edf5ed; }
+.app-header nav button:focus-visible, .app-header nav a:focus-visible { outline-offset: 3px; }
+.hero-section {
+  isolation: isolate;
+  min-height: 540px;
+  background:
+    radial-gradient(ellipse at 83% 45%, rgba(93, 145, 80, .34), transparent 36%),
+    linear-gradient(120deg, #092b1d 0%, #10452d 54%, #153f2a 100%);
+}
+.hero-inner { position: relative; }
+.hero-art { object-position: center 42%; }
+#marketplace { scroll-margin-top: 96px; }
+#marketplace > div:first-child h2 { letter-spacing: -.045em; }
+#marketplace form {
+  border-color: var(--agri-line);
+  border-radius: 22px;
+  box-shadow: 0 14px 38px rgba(30, 66, 39, .055);
+}
+#marketplace input, #marketplace select,
+.app-shell input:not([type="checkbox"]):not([type="radio"]),
+.app-shell select, .app-shell textarea {
+  min-height: 44px;
+  border-color: #dce6dc;
+  border-radius: 11px;
+  color: #213d2b;
+  background-color: #fff;
+}
+#marketplace input:focus, #marketplace select:focus,
+.app-shell input:focus, .app-shell select:focus, .app-shell textarea:focus {
+  border-color: #6b9b73;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(75, 135, 85, .13);
+}
+#marketplace article {
+  border-color: var(--agri-line);
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(26, 58, 35, .055);
+}
+#marketplace article:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 38px rgba(26, 58, 35, .11);
+}
+#marketplace article img { transition: transform .45s ease; }
+#marketplace article:hover img { transform: scale(1.035); }
+#marketplace article > div:last-child { position: relative; background: #fff; }
+#marketplace article h3 { letter-spacing: -.025em; }
+.auth-shell { border-color: #e2ebe1; box-shadow: 0 30px 90px rgba(21, 55, 32, .13); }
+.auth-story { background:
+  radial-gradient(circle at 15% 80%, rgba(230, 189, 99, .24), transparent 34%),
+  linear-gradient(150deg, #123f2a 0%, #0b2b1d 58%, #1a5134 100%); }
+.auth-form-panel { background: linear-gradient(180deg, #fff 0%, #fcfefb 100%); }
+.auth-form-head h3 { letter-spacing: -.055em; }
+.auth-submit { background: linear-gradient(110deg, #1b7042, #12492f); }
+.app-shell main.min-h-screen { background-color: var(--agri-canvas); }
+.app-shell section.rounded-2xl,
+.app-shell section.rounded-3xl { scroll-margin-top: 100px; }
+.app-shell footer { color: #718174; }
+@media (max-width: 760px) {
+  .app-header { position: relative; }
+  .app-header nav { width: 100%; justify-content: flex-start; }
+  .hero-section { min-height: auto; }
+  #marketplace { padding-top: 3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
