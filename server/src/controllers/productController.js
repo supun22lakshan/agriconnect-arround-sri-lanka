@@ -29,11 +29,17 @@ export const listProducts = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: "Minimum stock must be a valid non-negative number." });
   }
 
+  const verifiedFarmerIds = await User.find({
+    role: "farmer",
+    farmerVerification: "verified",
+    isActive: true,
+  }).distinct("_id");
+
   const filter = {
     status: "available",
     stockQuantity: { $gt: 0 },
     freshnessDate: { $gt: new Date() },
-    farmer: { $in: await User.find({ role: "farmer", farmerVerification: "verified", isActive: true }).distinct("_id") },
+    farmer: { $in: verifiedFarmerIds },
   };
   if (keyword) {
     const searchPattern = new RegExp(escapeRegex(keyword), "i");
@@ -52,7 +58,10 @@ export const listProducts = asyncHandler(async (req, res) => {
   if (req.query.minStock !== undefined) filter.stockQuantity = { $gt: 0, $gte: Number(req.query.minStock) };
   if (req.query.farmer) {
     if (!mongoose.isValidObjectId(req.query.farmer)) return res.status(400).json({ success: false, message: "Invalid farmer identifier." });
-    filter.farmer = req.query.farmer;
+    // Keep the verified/active farmer restriction when a specific farmer is requested.
+    filter.farmer = {
+      $in: verifiedFarmerIds.filter((id) => String(id) === String(req.query.farmer)),
+    };
   }
 
   const priceField = customerType === "wholesale" ? "wholesalePrice" : "retailPrice";
