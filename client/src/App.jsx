@@ -175,7 +175,7 @@ export default function App() {
             </div>
           </div>
           <div className="hero-art-wrap relative">
-            <img className="hero-art" src="/agri-harvest-scene.svg" alt="Illustration of a Sri Lankan farmer with a fresh harvest from local farms" fetchPriority="high" />
+            <img className="hero-art" src="/agri-farmer-hero.jpg" alt="Sri Lankan farmer holding a basket of freshly harvested vegetables in a green farm" fetchPriority="high" decoding="async" />
             <div className="hero-art-caption"><span className="hero-caption-icon"><Sprout size={18}/></span><span><strong>Fresh from local farms</strong><small>Better connections. Fairer opportunities.</small></span></div>
           </div>
         </div>
