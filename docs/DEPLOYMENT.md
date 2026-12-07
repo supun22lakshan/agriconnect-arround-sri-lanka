@@ -1,6 +1,6 @@
 # Deployment Guide
 
-This guide describes the intended hosting layout. It does not mean the services have already been deployed.
+The production frontend is published at [AgriConnect on Vercel](https://agriconnect-arround-sri-lanka.vercel.app/). The API and Crop Doctor run as separate Render services, with MongoDB Atlas and Cloudinary configured independently. This guide records the hosting layout and the checks required to keep those services correctly connected; always confirm the current service URLs and environment values in the provider dashboards.
 
 ## 1. Services and build settings
 
@@ -14,7 +14,7 @@ For Vercel, import the repository, set the project root to `client`, use `npm in
 | API (Render Web Service) | `server` | `npm install` | `npm start` |
 | Crop Doctor (Render Web Service) | `ml-service` | `pip install -r requirements.txt` | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
 
-Use Node.js 20 or newer for the API. Configure each service to deploy from the reviewed branch only when you are ready. The current PR targets `main`; merging it does not automatically guarantee that hosting services are configured.
+Use Node.js 20 or newer for the API. The repository's Render Blueprint defines the API and Crop Doctor service configuration; confirm that each Render service is linked to the intended production branch and that its latest deployment completed successfully. A GitHub merge alone does not prove that a Render deployment or environment-variable update succeeded.
 
 ## 2. Frontend environment variables
 
@@ -42,7 +42,7 @@ Configure these privately in the Render API service:
 
 Render supplies `PORT`; the API reads it automatically. Set `ML_SERVICE_URL` to the deployed Crop Doctor service origin. Set `CLIENT_URL` to the exact Vercel production origin. Do not commit real values to the repository.
 
-After deployment, check `https://YOUR-API-HOST/api/health`. The API root itself is not a health route and may return a 404 JSON response.
+Check the API health endpoint using the public API origin shown in Render: append `/api/health`. The API root itself is not a health route and may return a 404 JSON response. Do not publish private environment values or paste credentials into documentation.
 
 ## 4. Crop Doctor environment variables
 
@@ -59,7 +59,7 @@ Configure these privately in the Render ML service:
 
 **Keep `MODEL_LABELS_CONFIRMED=false`.** The current label file is a candidate list, not independently verified against the exact output order of the selected checkpoint. The ML health endpoint should report `model_ready: false`, and diagnosis requests should safely return service unavailable until that mapping is verified. Do not enable it just to make the health check green.
 
-Set the Vercel `VITE_API_URL` to `https://YOUR-API-HOST/api`, `VITE_SOCKET_URL` to `https://YOUR-API-HOST`, and `VITE_ML_API_URL` to `https://YOUR-ML-HOST`, then trigger a new frontend deployment. Check `https://YOUR-ML-HOST/health` after deployment. A healthy service process with `model_ready: false` is expected while the label-order gate remains closed.
+In Vercel, confirm `VITE_API_URL` points to the public API origin plus `/api`, `VITE_SOCKET_URL` points to the API origin, and `VITE_ML_API_URL` points to the public Crop Doctor origin. Redeploy the frontend after changing these values. Check the Crop Doctor `/health` endpoint using its Render public origin. A healthy service process with `model_ready: false` is expected while the label-order gate remains closed.
 
 ## 5. One-time administrator setup
 
@@ -74,7 +74,7 @@ Supply `MONGODB_URI`, `ADMIN_NAME`, `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` 
 
 ## 6. Release smoke-test checklist
 
-Perform these checks against a staging deployment before enabling production traffic:
+Run these checks against staging whenever possible, and repeat the critical availability and account checks after production configuration changes:
 
 - [ ] Frontend loads over HTTPS and can reach the API.
 - [ ] `/api/health` returns success.
