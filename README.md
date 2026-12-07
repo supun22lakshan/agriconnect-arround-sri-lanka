@@ -2,9 +2,13 @@
 
 A full-stack agricultural marketplace and farmer-support platform designed to connect Sri Lankan farmers with retail and wholesale buyers.
 
-## Project status
+## Live demo
 
-The full-stack implementation has been merged into `main` through [Pull Request #1](https://github.com/supun22lakshan/agriconnect-arround-sri-lanka/pull/1). The repository includes deployment templates and CI checks; live hosting still requires the external services and environment variables described in the deployment guide.
+**Frontend:** [https://agriconnect-arround-sri-lanka.vercel.app/](https://agriconnect-arround-sri-lanka.vercel.app/)
+
+**Source code:** [GitHub repository](https://github.com/supun22lakshan/agriconnect-arround-sri-lanka)
+
+AgriConnect is a full-stack project with a deployed web interface and a separately hosted API, database and crop-support service. Availability of account, marketplace, upload and analysis workflows depends on the corresponding hosted services and private environment configuration. The API root is not a health endpoint; use `/api/health` when checking API availability.
 
 ## Key capabilities implemented
 
