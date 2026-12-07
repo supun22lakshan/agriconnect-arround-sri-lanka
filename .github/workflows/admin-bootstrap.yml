@@ -1,0 +1,59 @@
+name: Secure Admin Account Bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Confirm that you want to create the first AgriConnect administrator"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agriconnect-admin-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  create-admin:
+    if: ${{ inputs.confirm == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate required secrets
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          ADMIN_NAME: ${{ secrets.ADMIN_NAME }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          test -n "$MONGODB_URI" || { echo "Missing repository secret: MONGODB_URI"; exit 1; }
+          test -n "$ADMIN_NAME" || { echo "Missing repository secret: ADMIN_NAME"; exit 1; }
+          test -n "$ADMIN_EMAIL" || { echo "Missing repository secret: ADMIN_EMAIL"; exit 1; }
+          test -n "$ADMIN_PASSWORD" || { echo "Missing repository secret: ADMIN_PASSWORD"; exit 1; }
+
+      - name: Install server dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Create administrator account
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          ADMIN_NAME: ${{ secrets.ADMIN_NAME }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: npm run admin:create
