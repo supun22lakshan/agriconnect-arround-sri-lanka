@@ -131,8 +131,8 @@ export default function App() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50 text-slate-800">
-      <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5">
+    <main className="app-shell min-h-screen bg-gradient-to-br from-green-50 via-white to-amber-50 text-slate-800">
+      <header className="app-header mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-4">
         <a href="/" className="flex items-center gap-2 font-bold text-green-900"><Sprout aria-hidden="true" /><span>AgriConnect</span></a>
         <label className="flex items-center gap-2 rounded-full border border-green-100 bg-white px-3 py-2 text-sm shadow-sm">
           <Languages size={17} aria-hidden="true" /><span className="sr-only">Language</span>
