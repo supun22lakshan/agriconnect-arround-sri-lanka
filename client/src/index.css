@@ -107,6 +107,8 @@ button { cursor: pointer; }
 .hero-art-caption > span:last-child { display:grid; gap:3px; }
 .hero-art-caption strong { font-size:12px; }
 .hero-art-caption small { color:#c7ddcc; font-size:10px; }
+.hero-photo-credit { display:inline-block; margin-top:3px; color:#e5c879; font-size:9px; text-decoration:underline; text-underline-offset:2px; }
+.hero-photo-credit:hover { color:#fff; }
 .hero-caption-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:11px; color:#173b25; background:#e7c36d; }
 @media (max-width: 640px) {
   .hero-section { padding-top:3.25rem; padding-bottom:3.25rem; }
