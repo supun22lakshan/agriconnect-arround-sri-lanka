@@ -1,13 +1,31 @@
 import mongoose from "mongoose";
 
+const geoPointSchema = new mongoose.Schema({
+  type: { type: String, enum: ["Point"], required: true },
+  coordinates: {
+    type: [Number],
+    required: true,
+    validate: {
+      validator: (value) =>
+        Array.isArray(value) &&
+        value.length === 2 &&
+        Number.isFinite(value[0]) &&
+        Number.isFinite(value[1]) &&
+        value[0] >= -180 &&
+        value[0] <= 180 &&
+        value[1] >= -90 &&
+        value[1] <= 90,
+      message: "GeoJSON coordinates must be [longitude, latitude] within valid ranges.",
+    },
+  },
+}, { _id: false });
+
 const farmSchema = new mongoose.Schema({
   name: { type: String, trim: true, maxlength: 120 },
   district: { type: String, trim: true, maxlength: 80 },
   province: { type: String, trim: true, maxlength: 80 },
-  location: {
-    type: { type: String, enum: ["Point"], default: "Point" },
-    coordinates: { type: [Number], default: undefined },
-  },
+  // Location is optional. Never create an incomplete GeoJSON Point by default.
+  location: { type: geoPointSchema, default: undefined },
 }, { _id: false });
 
 const userSchema = new mongoose.Schema({
