@@ -277,3 +277,69 @@ a { text-underline-offset: 3px; }
     animation-duration: .01ms !important;
   }
 }
+
+
+/* Colourful, calm section backgrounds to remove empty white bands */
+.app-shell {
+  background-color: #f3f7ee !important;
+  background-image:
+    radial-gradient(ellipse at 8% 18%, rgba(218, 235, 195, .42), transparent 28rem),
+    radial-gradient(ellipse at 92% 54%, rgba(248, 225, 174, .30), transparent 30rem),
+    linear-gradient(180deg, #f7faf3 0%, #f1f6ed 48%, #fbf7ec 100%) !important;
+}
+.app-shell > section:not(.hero-section) {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+.app-shell > section:not(.hero-section)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 12% 22%, rgba(205, 229, 185, .46), transparent 34rem),
+    radial-gradient(ellipse at 88% 76%, rgba(246, 222, 164, .30), transparent 32rem),
+    linear-gradient(125deg, rgba(239, 247, 233, .94), rgba(255, 250, 237, .88));
+}
+.app-shell > section:not(.hero-section):nth-of-type(even)::before {
+  background:
+    radial-gradient(ellipse at 85% 18%, rgba(215, 235, 204, .52), transparent 32rem),
+    radial-gradient(ellipse at 10% 82%, rgba(250, 225, 177, .32), transparent 30rem),
+    linear-gradient(125deg, rgba(250, 248, 235, .96), rgba(237, 246, 232, .92));
+}
+#marketplace {
+  border-top: 1px solid rgba(214, 229, 207, .72);
+  border-bottom: 1px solid rgba(214, 229, 207, .72);
+}
+#marketplace form,
+#marketplace article,
+.app-shell section .rounded-2xl.bg-white,
+.app-shell section .rounded-3xl.bg-white {
+  box-shadow: 0 14px 34px rgba(40, 76, 43, .075);
+}
+#marketplace form {
+  background: linear-gradient(135deg, rgba(255,255,255,.98), rgba(250,253,246,.98));
+}
+#marketplace article {
+  border-color: #dce9d8;
+  background: linear-gradient(155deg, #ffffff 0%, #fbfdf8 100%);
+}
+.app-shell footer {
+  background: linear-gradient(110deg, #123d2a 0%, #1c5938 55%, #244d31 100%) !important;
+  border-color: rgba(255,255,255,.12) !important;
+  color: #e0ecdf !important;
+}
+.app-shell footer a { color: #f2d58d; }
+@media (max-width: 760px) {
+  .app-shell > section:not(.hero-section)::before {
+    background:
+      radial-gradient(ellipse at 15% 15%, rgba(205,229,185,.38), transparent 22rem),
+      linear-gradient(145deg, rgba(241,247,236,.96), rgba(255,249,235,.92));
+  }
+}
